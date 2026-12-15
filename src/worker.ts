@@ -4,6 +4,7 @@
 import { applyStandardHeaders } from './lib/headers.ts';
 import { SITE_URL } from './data/furet.ts';
 import { handleMcp } from './worker/mcp.ts';
+import { RULES } from './data/furet.ts';
 import { negotiateRoot, resolveMarkdownTwin, type RootVariant } from './worker/negotiate.ts';
 
 export interface Env {
@@ -60,6 +61,118 @@ and CLI guides, and the machine endpoints (\`/llms-full.txt\`, \`/.well-known/mc
 \`/agents.txt\`). Fetch \`/llms-full.txt\` for the entire corpus in one request.
 `;
 
+/** Markdown twins searchable via /.well-known/search?q= (same mapping as resolveMarkdownTwin). */
+const SEARCH_CORPUS: string[] = [
+  '/index.md',
+  '/rules.md',
+  '/policy.md',
+  '/cli.md',
+  ...RULES.map((r) => `/rules/${r.family}/${r.slug}.md`),
+];
+
+const SNIPPET_MAX_LENGTH = 180;
+
+interface SearchSection {
+  title: string;
+  body: string;
+  url: string;
+}
+
+/** Canonical page URL for a markdown twin path (index.md -> /). */
+function canonicalUrl(mdPath: string): string {
+  const page = mdPath === '/index.md' ? '/' : mdPath.replace(/\.md$/, '');
+  return new URL(page, SITE_URL).toString();
+}
+
+/** Split a markdown document into sections at headings; section title is the heading text. */
+function splitSections(md: string, url: string): SearchSection[] {
+  const sections: SearchSection[] = [];
+  let title = '';
+  let lines: string[] = [];
+  for (const line of md.split('\n')) {
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (heading) {
+      if (title || lines.some((l) => l.trim().length > 0)) {
+        sections.push({ title, body: lines.join('\n'), url });
+      }
+      title = heading[2].trim();
+      lines = [];
+    } else {
+      lines.push(line);
+    }
+  }
+  if (title || lines.some((l) => l.trim().length > 0)) {
+    sections.push({ title, body: lines.join('\n'), url });
+  }
+  return sections;
+}
+
+/** Deterministic case-insensitive keyword score; title matches weigh above body matches. */
+function scoreSection(section: SearchSection, terms: string[]): number {
+  const titleLower = section.title.toLowerCase();
+  const bodyLower = section.body.toLowerCase();
+  let score = 0;
+  for (const term of terms) {
+    if (titleLower.includes(term)) score += 5;
+    if (bodyLower.includes(term)) score += 1;
+  }
+  return score;
+}
+
+function snippet(body: string): string {
+  const text = body
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith('|') && !l.startsWith('```'))
+    .join(' ')
+    .replace(/\s+/g, ' ');
+  return text.length > SNIPPET_MAX_LENGTH ? `${text.slice(0, SNIPPET_MAX_LENGTH)}...` : text;
+}
+
+async function searchCorpus(q: string, env: Env, origin: string): Promise<string> {
+  const terms = q.toLowerCase().split(/\s+/).filter((t) => t.length > 0);
+  const scored: Array<{ section: SearchSection; score: number }> = [];
+  for (const mdPath of SEARCH_CORPUS) {
+    const assetUrl = new URL(mdPath, origin);
+    const mdResp = await env.ASSETS.fetch(new Request(assetUrl.toString()));
+    if (!mdResp.ok) continue;
+    const md = await mdResp.text();
+    const url = canonicalUrl(mdPath);
+    for (const section of splitSections(md, url)) {
+      const score = scoreSection(section, terms);
+      if (score > 0) scored.push({ section, score });
+    }
+  }
+  // Deterministic order: score desc, then URL asc, then first appearance in document.
+  scored.sort((a, b) => {
+    if (a.score !== b.score) return b.score - a.score;
+    if (a.section.url !== b.section.url) return a.section.url < b.section.url ? -1 : 1;
+    return 0;
+  });
+  const lines = [`# Search results for "${q}"`, ''];
+  if (scored.length === 0) {
+    lines.push('(no matches)');
+    return lines.join('\n');
+  }
+  for (const { section } of scored.slice(0, 5)) {
+    const label = section.title.length > 0 ? section.title : section.url;
+    lines.push(`- [${label}](${section.url})`);
+    const snip = snippet(section.body);
+    if (snip.length > 0) lines.push(`  ${snip}`);
+  }
+  return lines.join('\n');
+}
+
+async function serveSearch(request: Request, env: Env): Promise<Response> {
+  const q = new URL(request.url).searchParams.get('q');
+  const body = q === null || q.trim().length === 0 ? SEARCH_DOC : await searchCorpus(q.trim(), env, new URL(request.url).origin);
+  const headers = new Headers();
+  headers.set('Content-Type', 'text/markdown; charset=utf-8');
+  headers.set('Vary', 'Accept');
+  cacheHeaders(headers);
+  return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
+}
+
 function isReadRequest(method: string): boolean {
   return method === 'GET' || method === 'HEAD';
 }
@@ -86,14 +199,6 @@ async function serveMarkdownTwin(
     status: mdResp.status,
     headers,
   });
-}
-
-function serveSearchDoc(method: string): Response {
-  const headers = new Headers();
-  headers.set('Content-Type', 'text/markdown; charset=utf-8');
-  headers.set('Vary', 'Accept');
-  cacheHeaders(headers);
-  return new Response(method === 'HEAD' ? null : SEARCH_DOC, { status: 200, headers });
 }
 
 function serveRootJson(method: string): Response {
@@ -129,7 +234,7 @@ export default {
     }
 
     if (url.pathname === '/.well-known/search' && isReadRequest(request.method)) {
-      return serveSearchDoc(request.method);
+      return serveSearch(request, env);
     }
 
     const isRead = isReadRequest(request.method);

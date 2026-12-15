@@ -114,14 +114,111 @@ describe('isitagentready Level 5 artifacts', () => {
     expect(urls).toContain(`${SITE_URL}/auth.md`);
   });
 
-  it('serves /.well-known/search as 200 text/markdown usage doc', async () => {
+  it('serves /.well-known/search without q as 200 text/markdown usage doc', async () => {
+    // Arrange
     const worker = (await import('../src/worker.ts')).default;
     const env: Env = { ASSETS: { fetch: async () => new Response(null, { status: 500 }) } as unknown as Fetcher };
+
+    // Act
     const res = await worker.fetch(new Request('https://furet.sh/.well-known/search'), env);
+
+    // Assert
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
     const body = await res.text();
     expect(body).toContain('# Search for Agents');
     expect(body).toContain('https://furet.sh/llms.txt');
+  });
+
+  it('serves /.well-known/search?q= with markdown results heading and links from the corpus', async () => {
+    // Arrange
+    const worker = (await import('../src/worker.ts')).default;
+    const env: Env = {
+      ASSETS: {
+        fetch: async (req: Request) => {
+          const path = new URL(req.url).pathname;
+          try {
+            const body = readFileSync(join(PUBLIC_DIR, path.slice(1)), 'utf8');
+            return new Response(body, { status: 200 });
+          } catch {
+            return new Response(null, { status: 404 });
+          }
+        },
+      } as unknown as Fetcher,
+    };
+
+    // Act
+    const res = await worker.fetch(new Request('https://furet.sh/.well-known/search?q=pull-request-target'), env);
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    const body = await res.text();
+    expect(body).toContain('# Search results for "pull-request-target"');
+    expect(body).toContain('](https://furet.sh/');
+  });
+
+  it('serves /.well-known/search?q= deterministically (byte-identical across calls)', async () => {
+    // Arrange
+    const worker = (await import('../src/worker.ts')).default;
+    const env: Env = {
+      ASSETS: {
+        fetch: async (req: Request) => {
+          const path = new URL(req.url).pathname;
+          try {
+            const body = readFileSync(join(PUBLIC_DIR, path.slice(1)), 'utf8');
+            return new Response(body, { status: 200 });
+          } catch {
+            return new Response(null, { status: 404 });
+          }
+        },
+      } as unknown as Fetcher,
+    };
+
+    // Act
+    const first = await worker.fetch(new Request('https://furet.sh/.well-known/search?q=review'), env);
+    const second = await worker.fetch(new Request('https://furet.sh/.well-known/search?q=review'), env);
+
+    // Assert
+    expect(await first.text()).toBe(await second.text());
+  });
+
+  it('serves /.well-known/search?q=<unknown> as 200 markdown with a no-matches line', async () => {
+    // Arrange
+    const worker = (await import('../src/worker.ts')).default;
+    const env: Env = {
+      ASSETS: {
+        fetch: async (req: Request) => {
+          const path = new URL(req.url).pathname;
+          try {
+            const body = readFileSync(join(PUBLIC_DIR, path.slice(1)), 'utf8');
+            return new Response(body, { status: 200 });
+          } catch {
+            return new Response(null, { status: 404 });
+          }
+        },
+      } as unknown as Fetcher,
+    };
+
+    // Act
+    const res = await worker.fetch(new Request('https://furet.sh/.well-known/search?q=zzzqqqxyzzy'), env);
+
+    // Assert
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain('# Search results for "zzzqqqxyzzy"');
+    expect(body).toContain('(no matches)');
+  });
+
+  it('emits the three agent search meta tags in BaseLayout head', () => {
+    // Arrange
+    const layout = readFileSync(join(import.meta.dir, '..', 'src', 'layouts', 'BaseLayout.astro'), 'utf8');
+
+    // Assert
+    expect(layout).toContain('name="agent:endpoint"');
+    expect(layout).toContain('name="agent:method"');
+    expect(layout).toContain('name="agent:instructions"');
+    expect(layout).toContain('/.well-known/search?q={query}');
+    expect(layout).toContain('Results are returned in Markdown.');
   });
 });

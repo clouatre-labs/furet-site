@@ -58,6 +58,12 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="agent:endpoint" content={`${SITE_URL}/.well-known/search?q={query}`} />
+    <meta name="agent:method" content="GET" />
+    <meta
+      name="agent:instructions"
+      content="Search furet.sh rules and documentation with keywords or natural-language queries instead of crawling individual pages. Results are returned in Markdown."
+    />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="180x180" href="/favicon.png" />
