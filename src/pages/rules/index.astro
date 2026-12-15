@@ -26,28 +26,30 @@ const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
       <section id={fam}>
         <h2>{fam}/ — {info.title}</h2>
         <p class="muted">{info.description}</p>
-        <table class="rules-table">
-          <thead>
-            <tr>
-              <th>Rule ID</th>
-              <th>Severity</th>
-              <th>Summary</th>
-            </tr>
-          </thead>
-          <tbody>
-            {famRules.map((rule) => (
+        <div class="table-container">
+          <table class="rules-table">
+            <thead>
               <tr>
-                <td class="mono">
-                  <a href={`/rules/${rule.family}/${rule.slug}`}>{rule.id}</a>
-                </td>
-                <td>
-                  <span class={`sev sev-${rule.severity}`}>{rule.severity}</span>
-                </td>
-                <td>{rule.summary}</td>
+                <th>Rule ID</th>
+                <th>Severity</th>
+                <th>Summary</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {famRules.map((rule) => (
+                <tr>
+                  <td class="mono">
+                    <a href={`/rules/${rule.family}/${rule.slug}`}>{rule.id}</a>
+                  </td>
+                  <td>
+                    <span class={`sev sev-${rule.severity}`}>{rule.severity}</span>
+                  </td>
+                  <td>{rule.summary}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     );
   })}

@@ -6,17 +6,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   FAMILY_DESCRIPTIONS,
   INSTALL_COMMANDS,
-  REPO_URL,
   RULES,
-  SAMPLE_FIXTURE_DIFF,
   SAMPLE_REPORT_JSON,
   VERSION,
   type RuleFamily,
 } from '../data/furet.ts';
+import { highlightJson } from '../lib/highlight.ts';
 
 const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
 const agentPrompt = 'Read https://furet.sh/skill.md and run furet review --base main --no-model --output json';
-const sampleJsonText = JSON.stringify(SAMPLE_REPORT_JSON, null, 2);
 ---
 
 <BaseLayout
@@ -28,124 +26,90 @@ const sampleJsonText = JSON.stringify(SAMPLE_REPORT_JSON, null, 2);
   <section>
     <h1>Stop asking a chatbot to be a linter.</h1>
     <p class="lead">
-      <strong>furet</strong> is a local-first deterministic code review CLI in Rust. Layer 0 runs 11 keyless offline
-      rules over git diffs and file trees; Layer 1 optionally adds one Clef 2 decision-model call and degrades cleanly
-      without keys.
+      Local-first deterministic code review CLI in Rust. Layer 0 runs {RULES.length} keyless offline rules over git
+      diffs and trees; Layer 1 optionally adds one Clef 2 decision call.
     </p>
 
     <div class="badges">
       <span class="badge"><span class="dot"></span> v{VERSION}</span>
       <span class="badge">Apache-2.0</span>
-      <span class="badge">Offline Layer 0 (0 keys)</span>
-      <span class="badge">Zero Server / Zero Daemon</span>
+      <span class="badge">Offline Layer 0</span>
     </div>
 
-    <div class="copy-grid">
-      <div class="copy-bar">
-        <code>{INSTALL_COMMANDS.homebrew}</code>
-        <button class="copy-btn" type="button" data-copy={INSTALL_COMMANDS.homebrew}>Copy</button>
-      </div>
-      <div class="copy-bar">
-        <code>{INSTALL_COMMANDS.cargo}</code>
-        <button class="copy-btn" type="button" data-copy={INSTALL_COMMANDS.cargo}>Copy</button>
-      </div>
-    </div>
-
-    <div class="copy-bar copy-bar-wrap">
-      <code>{agentPrompt}</code>
-      <button class="copy-btn" type="button" data-copy={agentPrompt}>Copy Agent Prompt</button>
-    </div>
+    <a class="onboard-bar" href="/skill.md" data-copy={agentPrompt}>
+      <span class="onboard-left">
+        <span class="onboard-icon" aria-hidden="true">&gt;_</span>
+        <span class="onboard-text">
+          Read <span class="onboard-url">https://furet.sh/skill.md</span> and run{' '}
+          <code>furet review --base main --no-model --output json</code>
+        </span>
+      </span>
+      <span class="onboard-badge" data-badge>copy</span>
+    </a>
   </section>
 
-  <section>
-    <h2>Deterministic Before Statistical</h2>
-    <div class="pipeline">
-      <div class="stage">
-        <div class="stage-tag">Input</div>
-        <h3>git diff / tree</h3>
-        <p>Working tree, staged changes, or <code>--base main</code> diff.</p>
-      </div>
-      <div class="stage">
-        <div class="stage-tag">Layer 0 (Offline)</div>
-        <h3>{RULES.length} Deterministic Rules</h3>
-        <p>Keyless regex/pattern checks with pre-written remediation and authority URLs.</p>
-      </div>
-      <div class="stage">
-        <div class="stage-tag">Layer 1 (Optional)</div>
-        <h3>1 Clef 2 Call</h3>
-        <p>BYOK Workers AI triage: <code>keep</code> / <code>drop</code> / <code>escalate</code> + <code>needs_human</code>.</p>
-      </div>
-      <div class="stage">
-        <div class="stage-tag">Output</div>
-        <h3>text | json | sarif</h3>
-        <p>Policy-gated exit codes <code>0 / 1 / 2</code> for humans, CI, and coding agents.</p>
-      </div>
-    </div>
-  </section>
+  <section aria-labelledby="quickstart-label">
+    <h2 class="label" id="quickstart-label">Quickstart</h2>
+    <pre tabindex="0"><span class="hs-prompt">$</span>{INSTALL_COMMANDS.homebrew}  <span class="hs-comment"># or: {INSTALL_COMMANDS.cargo}</span>
+<span class="hs-prompt">$</span>furet review <span class="hs-flag">--base</span> main
 
-  <section>
-    <h2>Real Fixture Diff &rarr; furet.report/v1</h2>
-    <p class="muted">
-      Example from the fixture-gated corpus: catching a GitHub Actions <code>pull_request_target</code> pwn-request
-      before merge.
+<span class="hs-err">issue</span>  <span class="hs-key">wf/pull-request-target</span>  .github/workflows/ci.yml:10
+<span class="hs-err">verdict: request_changes</span> <span class="hs-comment">(exit 1)</span></pre>
+
+    <details>
+      <summary>furet.report/v1 (json)</summary>
+      <pre tabindex="0"><code set:html={highlightJson(SAMPLE_REPORT_JSON)} /></pre>
+    </details>
+
+    <p class="caption">
+      // Layer 0 runs offline with zero keys; set <code>CLOUDFLARE_API_TOKEN</code> +{' '}
+      <code>CLOUDFLARE_ACCOUNT_ID</code> for optional Layer 1 Clef 2 triage.
     </p>
-    <div class="split">
-      <div>
-        <div class="panel-label">git diff (.github/workflows/ci.yml)</div>
-        <pre><code>{SAMPLE_FIXTURE_DIFF}</code></pre>
-      </div>
-      <div>
-        <div class="panel-label">furet review --output json --no-model</div>
-        <pre><code>{sampleJsonText}</code></pre>
+  </section>
+
+  <section aria-labelledby="families-label">
+    <h2 class="label" id="families-label">Layer 0 Rules ({RULES.length})</h2>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Family</th>
+            <th>Rules</th>
+            <th>Focus</th>
+          </tr>
+        </thead>
+        <tbody>
+          {families.map((fam) => {
+            const count = RULES.filter((r) => r.family === fam).length;
+            const info = FAMILY_DESCRIPTIONS[fam];
+            return (
+              <tr>
+                <td class="mono"><a href={`/rules#${fam}`}>{fam}/</a></td>
+                <td class="mono">{count}</td>
+                <td>{info.description}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div class="table-footer">
+        <span class="dot"></span>
+        <span>
+          <a href="/rules">Browse all {RULES.length} fixture-gated rules &rarr;</a>
+        </span>
       </div>
     </div>
   </section>
 
-  <section>
-    <h2>Layer 0 Rule Families ({RULES.length} rules)</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Family</th>
-          <th>Count</th>
-          <th>Focus</th>
-        </tr>
-      </thead>
-      <tbody>
-        {families.map((fam) => {
-          const count = RULES.filter((r) => r.family === fam).length;
-          const info = FAMILY_DESCRIPTIONS[fam];
-          return (
-            <tr>
-              <td class="mono"><a href={`/rules#${fam}`}>{fam}/</a></td>
-              <td class="mono">{count}</td>
-              <td>{info.description}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-    <p><a href="/rules">Browse all {RULES.length} rules &rarr;</a></p>
-  </section>
-
-  <section>
-    <h2>Machine Surfaces</h2>
+  <section aria-labelledby="surfaces-label">
+    <h2 class="label" id="surfaces-label">Machine Surfaces</h2>
     <ul class="surface-list">
       <li><a href="/llms.txt">/llms.txt</a><span class="muted">Concise Markdown index</span></li>
       <li><a href="/llms-full.txt">/llms-full.txt</a><span class="muted">Full single-fetch corpus</span></li>
       <li><a href="/skill.md">/skill.md</a><span class="muted">Agent self-repair workflow</span></li>
-      <li><a href="/index.md">/index.md</a><span class="muted">Markdown twin (or Accept: text/markdown)</span></li>
+      <li><a href="/index.md">/index.md</a><span class="muted">Markdown twin (Accept: text/markdown)</span></li>
       <li><a href="/.well-known/mcp.json">/.well-known/mcp.json</a><span class="muted">Stateless Streamable HTTP POST /mcp</span></li>
       <li><a href="/.well-known/webmcp.json">/.well-known/webmcp.json</a><span class="muted">document.modelContext WebMCP tools</span></li>
     </ul>
-  </section>
-
-  <section>
-    <h2>For Teams &amp; Support</h2>
-    <p class="muted">
-      <code>furet-cli</code> is free and Apache-2.0 forever with zero hosted server requirements. If your team needs
-      custom deterministic rule packs, CI hardening, or commercial support, reach out via{' '}
-      <a href={`${REPO_URL}/discussions`}>GitHub Discussions</a>.
-    </p>
   </section>
 </BaseLayout>

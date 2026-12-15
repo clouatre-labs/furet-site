@@ -3,25 +3,28 @@
 
 import { registerWebMcpTools } from '../lib/webmcp-tools.ts';
 
-function bindCopyButtons(): void {
-  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-copy]');
-  for (const btn of buttons) {
-    btn.addEventListener('click', async () => {
-      const text = btn.dataset.copy;
+function bindCopyAnchors(): void {
+  const links = document.querySelectorAll<HTMLAnchorElement>('.onboard-bar[data-copy]');
+  for (const link of links) {
+    link.addEventListener('click', async (event) => {
+      const text = link.dataset.copy;
       if (!text || !navigator.clipboard) return;
-      const prev = btn.textContent;
+      event.preventDefault();
+      const badge = link.querySelector<HTMLElement>('[data-badge]');
       try {
         await navigator.clipboard.writeText(text);
-        btn.textContent = 'Copied';
+        link.dataset.state = 'copied';
+        if (badge) badge.textContent = 'copied';
         setTimeout(() => {
-          btn.textContent = prev;
+          delete link.dataset.state;
+          if (badge) badge.textContent = 'copy';
         }, 1400);
       } catch {
-        btn.textContent = 'Copy failed';
+        window.location.assign(link.href);
       }
     });
   }
 }
 
-bindCopyButtons();
+bindCopyAnchors();
 registerWebMcpTools();
