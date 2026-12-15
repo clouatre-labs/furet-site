@@ -23,7 +23,9 @@ jobs:
         with:
           fetch-depth: 0
       - run: cargo install furet-cli --locked
-      - run: furet review --base origin/\${{ github.base_ref }} --fail-on issue --no-model --output sarif > furet.sarif`;
+      - run: >-
+          furet review --base origin/\${{ github.base_ref }}
+          --fail-on issue --no-model --output sarif > furet.sarif`;
 ---
 
 <BaseLayout
@@ -39,11 +41,17 @@ jobs:
 
   <h2>Subcommands</h2>
   {CLI_COMMANDS.map((cmd) => (
-    <div>
+    <div class="cmd-card">
       <h3 class="mono">{cmd.command}</h3>
       <p>{cmd.description}</p>
-      {cmd.flags.length > 0 && (
-        <p class="mono muted">Flags: {cmd.flags.join('  ')}</p>
+      {cmd.flags.length > 0 ? (
+        <div class="flag-list">
+          {cmd.flags.map((flag) => (
+            <code class="flag-chip">{flag}</code>
+          ))}
+        </div>
+      ) : (
+        <p class="mono muted">Flags: none</p>
       )}
     </div>
   ))}
@@ -72,5 +80,9 @@ jobs:
   <pre><code>{ciSnippet}</code></pre>
 
   <h2>JSON Envelope (furet.report/v1)</h2>
+  <p class="muted">
+    <code>layer</code>, <code>verdict</code>, and <code>risk_area</code> appear on <code>review</code> (omitted on{' '}
+    <code>scan</code>); <code>needs_human</code> is present only when Layer 1 runs.
+  </p>
   <pre><code set:html={highlightJson(SAMPLE_REPORT_JSON)} /></pre>
 </BaseLayout>

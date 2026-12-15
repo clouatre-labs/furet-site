@@ -3,6 +3,7 @@
 - Family: `wf`
 - Severity: `issue`
 - Confidence: `high`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml
 - Authority: https://securitylab.github.com/research/github-actions-preventing-pwn-requests/
 
 ## Summary
@@ -18,13 +19,17 @@ pull_request_target runs in the base repo context with write tokens and secrets;
 Bad:
 
 ```text
+name: positive
 on:
   pull_request_target:
-steps:
-  - uses: actions/checkout@v4
-    with:
-      ref: ${{ github.event.pull_request.head.sha }}
-  - run: make test
+jobs:
+  build:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: make test
 ```
 
 Good:
@@ -39,4 +44,4 @@ steps:
 
 ## Remediation
 
-Use pull_request for untrusted code execution, or never checkout/run PR head refs inside pull_request_target.
+see the linked authority for the recommended fix

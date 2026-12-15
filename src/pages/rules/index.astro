@@ -32,6 +32,7 @@ const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
               <tr>
                 <th>Rule ID</th>
                 <th>Severity</th>
+                <th>Confidence</th>
                 <th>Summary</th>
               </tr>
             </thead>
@@ -44,6 +45,7 @@ const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
                   <td>
                     <span class={`sev sev-${rule.severity}`}>{rule.severity}</span>
                   </td>
+                  <td class="mono muted">{rule.confidence}</td>
                   <td>{rule.summary}</td>
                 </tr>
               ))}

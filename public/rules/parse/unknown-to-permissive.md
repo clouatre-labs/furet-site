@@ -2,7 +2,8 @@
 
 - Family: `parse`
 - Severity: `warning`
-- Confidence: `high`
+- Confidence: `medium`
+- Applies to: .rs, .ts, .mts, .cts, .js, .mjs
 - Authority: https://furet.sh/rules/parse/unknown-to-permissive
 
 ## Summary
@@ -11,29 +12,34 @@ Unknown or unrecognized input maps to an enabled or live state.
 
 ## Why It Matters
 
-Fallback arms that map unknown strings/enums to allow, true, or live fail open when schemas drift.
+Fallback arms (_ => true, default: return true) near a parse or validation call fail open when schemas drift.
 
 ## Example
 
 Bad:
 
 ```text
-match mode {
-  "dry" => Mode::DryRun,
-  _ => Mode::Live,
+function isEnabled(raw: string): boolean {
+  const mode = JSON.parse(raw);
+  switch (mode) {
+    case "strict": return true;
+    default: return true;
+  }
 }
 ```
 
 Good:
 
 ```text
-match mode {
-  "dry" => Ok(Mode::DryRun),
-  "live" => Ok(Mode::Live),
-  other => Err(anyhow!("unknown mode: {other}")),
+function isEnabled(raw: string): boolean {
+  const mode = JSON.parse(raw);
+  switch (mode) {
+    case "strict": return true;
+    default: return false;
+  }
 }
 ```
 
 ## Remediation
 
-Fail closed on unknown variants and return an explicit error.
+handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting

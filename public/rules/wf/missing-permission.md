@@ -2,7 +2,8 @@
 
 - Family: `wf`
 - Severity: `issue`
-- Confidence: `high`
+- Confidence: `certain`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml
 - Authority: https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication
 
 ## Summary
@@ -18,11 +19,13 @@ Without explicit permissions, GITHUB_TOKEN inherits broad repository defaults, e
 Bad:
 
 ```text
+name: positive
+on: push
 jobs:
   triage:
     runs-on: ubuntu-26.04-arm
     steps:
-      - run: gh pr comment "$PR" --body "ok"
+      - run: gh pr merge --auto "$PR"
 ```
 
 Good:
@@ -35,4 +38,4 @@ permissions:
 
 ## Remediation
 
-Declare a minimal top-level or job-level permissions block.
+see the linked authority for the recommended fix

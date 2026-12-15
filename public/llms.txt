@@ -23,7 +23,7 @@
 - [hygiene/generated-file](https://furet.sh/rules/hygiene/generated-file.md): Path matches a generated-code pattern.
 - [wf/missing-permission](https://furet.sh/rules/wf/missing-permission.md): Workflow uses gh pr or gh api without a least-privilege permissions block.
 - [wf/pull-request-target](https://furet.sh/rules/wf/pull-request-target.md): pull_request_target job checks out and executes PR-head code.
-- [wf/cron-window](https://furet.sh/rules/wf/cron-window.md): Scheduled cron expression can never fire as intended.
+- [wf/cron-window](https://furet.sh/rules/wf/cron-window.md): Scheduled cron expression has invalid fields or sets both day-of-month and day-of-week.
 - [wf/env-mismatch](https://furet.sh/rules/wf/env-mismatch.md): Workflow uses an environment not declared in .furet/environments.toml.
 - [sec/hardcoded-secret](https://furet.sh/rules/sec/hardcoded-secret.md): Hardcoded credential (API key, password, or token) detected.
 - [parse/fail-open-cast](https://furet.sh/rules/parse/fail-open-cast.md): Parsing failure silently falls back to a default value.

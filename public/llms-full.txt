@@ -39,77 +39,77 @@ Version: 0.3.1 (11 rules across 5 families)
 
 - Severity: `suggestion` | Confidence: `certain`
 - Summary: File exceeds the oversize line threshold (400 lines).
-- Remediation: Split the file into focused modules or suppress with an inline ignore once reviewed.
+- Remediation: split the file or suppress with an inline ignore once reviewed (threshold: 400 lines)
 - Details: https://furet.sh/rules/hygiene/oversize-file
 
 ## hygiene/generated-file
 
-- Severity: `info` | Confidence: `certain`
+- Severity: `info` | Confidence: `high`
 - Summary: Path matches a generated-code pattern.
-- Remediation: No action needed; generated files are reported for transparency.
+- Remediation: no action needed; generated files are reported for transparency
 - Details: https://furet.sh/rules/hygiene/generated-file
 
 ## wf/missing-permission
 
-- Severity: `issue` | Confidence: `high`
+- Severity: `issue` | Confidence: `certain`
 - Summary: Workflow uses gh pr or gh api without a least-privilege permissions block.
-- Remediation: Declare a minimal top-level or job-level permissions block.
+- Remediation: see the linked authority for the recommended fix
 - Details: https://furet.sh/rules/wf/missing-permission
 
 ## wf/pull-request-target
 
 - Severity: `issue` | Confidence: `high`
 - Summary: pull_request_target job checks out and executes PR-head code.
-- Remediation: Use pull_request for untrusted code execution, or never checkout/run PR head refs inside pull_request_target.
+- Remediation: see the linked authority for the recommended fix
 - Details: https://furet.sh/rules/wf/pull-request-target
 
 ## wf/cron-window
 
-- Severity: `warning` | Confidence: `high`
-- Summary: Scheduled cron expression can never fire as intended.
-- Remediation: Verify the cron schedule expression against a standard 5-field UTC parser.
+- Severity: `warning` | Confidence: `medium`
+- Summary: Scheduled cron expression has invalid fields or sets both day-of-month and day-of-week.
+- Remediation: see the linked authority for the recommended fix
 - Details: https://furet.sh/rules/wf/cron-window
 
 ## wf/env-mismatch
 
-- Severity: `issue` | Confidence: `high`
+- Severity: `issue` | Confidence: `certain`
 - Summary: Workflow uses an environment not declared in .furet/environments.toml.
-- Remediation: Align the workflow environment name with .furet/environments.toml.
+- Remediation: see the linked authority for the recommended fix
 - Details: https://furet.sh/rules/wf/env-mismatch
 
 ## sec/hardcoded-secret
 
 - Severity: `issue` | Confidence: `high`
 - Summary: Hardcoded credential (API key, password, or token) detected.
-- Remediation: Move the credential to an environment variable or secrets manager and rotate the exposed value.
+- Remediation: move the credential to an environment variable or secrets manager and rotate the exposed value
 - Details: https://furet.sh/rules/sec/hardcoded-secret
 
 ## parse/fail-open-cast
 
 - Severity: `suggestion` | Confidence: `medium`
 - Summary: Parsing failure silently falls back to a default value.
-- Remediation: Handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting.
+- Remediation: handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting
 - Details: https://furet.sh/rules/parse/fail-open-cast
 
 ## parse/unknown-to-permissive
 
-- Severity: `warning` | Confidence: `high`
+- Severity: `warning` | Confidence: `medium`
 - Summary: Unknown or unrecognized input maps to an enabled or live state.
-- Remediation: Fail closed on unknown variants and return an explicit error.
+- Remediation: handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting
 - Details: https://furet.sh/rules/parse/unknown-to-permissive
 
 ## num/percent-bounds
 
-- Severity: `issue` | Confidence: `high`
+- Severity: `issue` | Confidence: `certain`
 - Summary: Percent, basis-points, or rate value outside valid bounds.
-- Remediation: Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.
+- Remediation: check the units and bounds of the constant; see the linked authority
 - Details: https://furet.sh/rules/num/percent-bounds
 
 ## num/constant-order-of-magnitude
 
 - Severity: `warning` | Confidence: `medium`
 - Summary: Integer literal near wei/decimals context has a suspicious magnitude.
-- Remediation: Check token decimals and use explicit unit constants or checked helpers.
+- Remediation: check the units and bounds of the constant; see the linked authority
 - Details: https://furet.sh/rules/num/constant-order-of-magnitude
 
 ---
@@ -117,6 +117,7 @@ Version: 0.3.1 (11 rules across 5 families)
 # Policy & Layer 1 Configuration
 
 Policy-is-code via `furet.toml` defines gating thresholds and deterministic `risk_area` precedence (`money > auth > ci > data > none`).
+Load order: `--policy <PATH>` > repo-root `furet.toml` > built-in defaults (no merge).
 
 ## Example `furet.toml`
 
@@ -131,6 +132,12 @@ needs_human_threshold = 0.65
 [risk]
 money = { verdict = "request_changes", min_severity = "warning" }
 auth  = { verdict = "request_changes", min_severity = "warning" }
+```
+
+## Protected Environments (`.furet/environments.toml`)
+
+```toml
+protected = ["production", "staging"]
 ```
 
 ## Layer 1 (Optional Clef 2)
@@ -149,15 +156,15 @@ Binary: `furet` (crate `furet-cli` v0.3.1)
 
 ### `furet review [REFERENCE]`
 
-Review a git diff (Layer 0 deterministic rules + optional Layer 1 Clef 2 decision model); defaults to working tree.
+Review a git diff (Layer 0 rules + optional Layer 1 Clef 2 decision model); defaults to working tree unless --base or --staged is passed.
 
 Flags: `--base <BASE>`, `--staged`, `--fail-on <info|suggestion|warning|issue>`, `--output <text|json|sarif>`, `--no-model`, `--policy <PATH>`
 
 ### `furet scan [PATH]`
 
-Scan a file tree with deterministic Layer 0 rules; defaults to current directory.
+Scan a file tree with deterministic Layer 0 rules (skips .git, node_modules, target, .venv); defaults to current directory.
 
-Flags: `--fail-on <info|suggestion|warning|issue>`, `--exclude <PREFIX>`, `--output <text|json|sarif>`
+Flags: `--fail-on <info|suggestion|warning|issue>`, `--exclude <PATTERN>`, `--output <text|json|sarif>`
 
 ### `furet policy validate`
 
@@ -167,7 +174,7 @@ Flags: `--policy <PATH>`
 
 ### `furet rules list`
 
-List all registered Layer 0 rules with severity and authority metadata.
+List all registered Layer 0 rules with severity, confidence, override status, and authority metadata.
 
 ## Exit Codes
 
@@ -181,7 +188,7 @@ List all registered Layer 0 rules with severity and authority metadata.
 {
   "schema": "furet.report/v1",
   "layer": "deterministic",
-  "verdict": "request_changes",
+  "verdict": "approve",
   "risk_area": "ci",
   "findings": [
     {
@@ -190,7 +197,7 @@ List all registered Layer 0 rules with severity and authority metadata.
       "confidence": "high",
       "file": ".github/workflows/ci.yml",
       "line": 10,
-      "message": "workflow triggers on pull_request_target and checks out PR-head code while running build/test steps in the same untrusted context",
+      "message": "workflow triggers on pull_request_target and checks out PR-head code (refs/pull/*/head or head.sha) while running build/test steps in the same untrusted context; a fork can execute arbitrary code with privileged secrets",
       "remediation": "see the linked authority for the recommended fix",
       "authority": "https://securitylab.github.com/research/github-actions-preventing-pwn-requests/",
       "origin": "rule"
@@ -245,6 +252,7 @@ furet review --base main --no-model --output json
 - Family: `hygiene`
 - Severity: `suggestion`
 - Confidence: `certain`
+- Applies to: All non-generated files (> 400 lines)
 - Authority: https://furet.sh/rules/hygiene/oversize-file
 
 ## Summary
@@ -260,18 +268,18 @@ Large monolithic files slow down code review, hide unrelated changes, and increa
 Bad:
 
 ```text
-// src/engine.rs (642 lines) — parser, validator, and HTTP client in one file
+// src/engine.rs (401+ lines) — parser, validator, and HTTP client in one file
 ```
 
 Good:
 
 ```text
-// Split into src/parser.rs, src/validator.rs, and src/client.rs (<400 lines each)
+// Split into src/parser.rs, src/validator.rs, and src/client.rs (<= 400 lines each)
 ```
 
 ## Remediation
 
-Split the file into focused modules or suppress with an inline ignore once reviewed.
+split the file or suppress with an inline ignore once reviewed (threshold: 400 lines)
 
 ---
 
@@ -279,7 +287,8 @@ Split the file into focused modules or suppress with an inline ignore once revie
 
 - Family: `hygiene`
 - Severity: `info`
-- Confidence: `certain`
+- Confidence: `high`
+- Applies to: Paths matching .min.js, .min.css, .pb.go, _pb2.py, .generated.swift, .g.cs, or lockfiles
 - Authority: https://furet.sh/rules/hygiene/generated-file
 
 ## Summary
@@ -295,7 +304,7 @@ Generated files bloat diffs and should be distinguishable from hand-authored log
 Bad:
 
 ```text
-src/proto/generated_pb.rs
+dist/bundle.min.js
 ```
 
 Good:
@@ -306,7 +315,7 @@ Keep generated outputs marked or excluded from manual review noise.
 
 ## Remediation
 
-No action needed; generated files are reported for transparency.
+no action needed; generated files are reported for transparency
 
 ---
 
@@ -314,7 +323,8 @@ No action needed; generated files are reported for transparency.
 
 - Family: `wf`
 - Severity: `issue`
-- Confidence: `high`
+- Confidence: `certain`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml
 - Authority: https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication
 
 ## Summary
@@ -330,11 +340,13 @@ Without explicit permissions, GITHUB_TOKEN inherits broad repository defaults, e
 Bad:
 
 ```text
+name: positive
+on: push
 jobs:
   triage:
     runs-on: ubuntu-26.04-arm
     steps:
-      - run: gh pr comment "$PR" --body "ok"
+      - run: gh pr merge --auto "$PR"
 ```
 
 Good:
@@ -347,7 +359,7 @@ permissions:
 
 ## Remediation
 
-Declare a minimal top-level or job-level permissions block.
+see the linked authority for the recommended fix
 
 ---
 
@@ -356,6 +368,7 @@ Declare a minimal top-level or job-level permissions block.
 - Family: `wf`
 - Severity: `issue`
 - Confidence: `high`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml
 - Authority: https://securitylab.github.com/research/github-actions-preventing-pwn-requests/
 
 ## Summary
@@ -371,13 +384,17 @@ pull_request_target runs in the base repo context with write tokens and secrets;
 Bad:
 
 ```text
+name: positive
 on:
   pull_request_target:
-steps:
-  - uses: actions/checkout@v4
-    with:
-      ref: ${{ github.event.pull_request.head.sha }}
-  - run: make test
+jobs:
+  build:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: make test
 ```
 
 Good:
@@ -392,7 +409,7 @@ steps:
 
 ## Remediation
 
-Use pull_request for untrusted code execution, or never checkout/run PR head refs inside pull_request_target.
+see the linked authority for the recommended fix
 
 ---
 
@@ -400,16 +417,17 @@ Use pull_request for untrusted code execution, or never checkout/run PR head ref
 
 - Family: `wf`
 - Severity: `warning`
-- Confidence: `high`
+- Confidence: `medium`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml
 - Authority: https://crontab.guru/#0_0_1_*_1
 
 ## Summary
 
-Scheduled cron expression can never fire as intended.
+Scheduled cron expression has invalid fields or sets both day-of-month and day-of-week.
 
 ## Why It Matters
 
-Impossible or contradictory cron fields (such as Feb 30 or mismatched day-of-month/day-of-week assumptions) silently disable scheduled jobs.
+Cron expressions with != 5 fields or non-wildcard day-of-month and day-of-week together (OR semantics in standard cron) rarely fire as authors expect.
 
 ## Example
 
@@ -418,7 +436,7 @@ Bad:
 ```text
 on:
   schedule:
-    - cron: "0 0 31 2 *"
+    - cron: "0 0 1 * 1"
 ```
 
 Good:
@@ -431,7 +449,7 @@ on:
 
 ## Remediation
 
-Verify the cron schedule expression against a standard 5-field UTC parser.
+see the linked authority for the recommended fix
 
 ---
 
@@ -439,7 +457,8 @@ Verify the cron schedule expression against a standard 5-field UTC parser.
 
 - Family: `wf`
 - Severity: `issue`
-- Confidence: `high`
+- Confidence: `certain`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml (when .furet/environments.toml is configured)
 - Authority: https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
 
 ## Summary
@@ -455,7 +474,7 @@ Deploying to an undeclared environment name bypasses protection rules, reviewers
 Bad:
 
 ```text
-environment: prod-typo
+environment: production  # undeclared in .furet/environments.toml
 ```
 
 Good:
@@ -467,7 +486,7 @@ environment: production
 
 ## Remediation
 
-Align the workflow environment name with .furet/environments.toml.
+see the linked authority for the recommended fix
 
 ---
 
@@ -476,6 +495,7 @@ Align the workflow environment name with .furet/environments.toml.
 - Family: `sec`
 - Severity: `issue`
 - Confidence: `high`
+- Applies to: All non-test, non-fixture files
 - Authority: https://cwe.mitre.org/data/definitions/798.html
 
 ## Summary
@@ -491,18 +511,22 @@ Committed secrets persist in git history and are harvested within seconds of pus
 Bad:
 
 ```text
-const API_KEY = "sk_live_EXAMPLE_0000000000000000";
+const config = {
+  apiKey: "sk-live-abcdefghij1234567890",
+};
 ```
 
 Good:
 
 ```text
-const API_KEY = process.env.API_KEY;
+const config = {
+  apiKey: process.env.API_KEY,
+};
 ```
 
 ## Remediation
 
-Move the credential to an environment variable or secrets manager and rotate the exposed value.
+move the credential to an environment variable or secrets manager and rotate the exposed value
 
 ---
 
@@ -511,6 +535,7 @@ Move the credential to an environment variable or secrets manager and rotate the
 - Family: `parse`
 - Severity: `suggestion`
 - Confidence: `medium`
+- Applies to: .rs, .ts, .mts, .cts, .js, .mjs
 - Authority: https://furet.sh/rules/parse/fail-open-cast
 
 ## Summary
@@ -519,25 +544,30 @@ Parsing failure silently falls back to a default value.
 
 ## Why It Matters
 
-Swallowing parse errors with unwrap_or_default or silent fallbacks hides malformed input and causes silent misconfiguration.
+Swallowing parse errors with unwrap_or_default(), silent catch blocks, or nullish casts hides malformed input and causes silent misconfiguration.
 
 ## Example
 
 Bad:
 
 ```text
-let limit: u64 = raw.parse().unwrap_or(0);
+pub fn load(s: &str) -> Config {
+    let cfg: Config = serde_json::from_str(s).unwrap_or_default();
+    cfg
+}
 ```
 
 Good:
 
 ```text
-let limit: u64 = raw.parse().context("invalid limit")?;
+pub fn load(s: &str) -> anyhow::Result<Config> {
+    Ok(serde_json::from_str(s)?)
+}
 ```
 
 ## Remediation
 
-Handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting.
+handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting
 
 ---
 
@@ -545,7 +575,8 @@ Handle the parse failure explicitly (propagate, reject, or log) instead of silen
 
 - Family: `parse`
 - Severity: `warning`
-- Confidence: `high`
+- Confidence: `medium`
+- Applies to: .rs, .ts, .mts, .cts, .js, .mjs
 - Authority: https://furet.sh/rules/parse/unknown-to-permissive
 
 ## Summary
@@ -554,32 +585,37 @@ Unknown or unrecognized input maps to an enabled or live state.
 
 ## Why It Matters
 
-Fallback arms that map unknown strings/enums to allow, true, or live fail open when schemas drift.
+Fallback arms (_ => true, default: return true) near a parse or validation call fail open when schemas drift.
 
 ## Example
 
 Bad:
 
 ```text
-match mode {
-  "dry" => Mode::DryRun,
-  _ => Mode::Live,
+function isEnabled(raw: string): boolean {
+  const mode = JSON.parse(raw);
+  switch (mode) {
+    case "strict": return true;
+    default: return true;
+  }
 }
 ```
 
 Good:
 
 ```text
-match mode {
-  "dry" => Ok(Mode::DryRun),
-  "live" => Ok(Mode::Live),
-  other => Err(anyhow!("unknown mode: {other}")),
+function isEnabled(raw: string): boolean {
+  const mode = JSON.parse(raw);
+  switch (mode) {
+    case "strict": return true;
+    default: return false;
+  }
 }
 ```
 
 ## Remediation
 
-Fail closed on unknown variants and return an explicit error.
+handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting
 
 ---
 
@@ -587,7 +623,8 @@ Fail closed on unknown variants and return an explicit error.
 
 - Family: `num`
 - Severity: `issue`
-- Confidence: `high`
+- Confidence: `certain`
+- Applies to: .rs, .ts, .js, .sol
 - Authority: https://furet.sh/rules/num/percent-bounds
 
 ## Summary
@@ -603,18 +640,24 @@ Confusing 0.05 (5%) with 5 or 500 bps causes 100x fee, slippage, or rate-limit b
 Bad:
 
 ```text
-const MAX_FEE_BPS: u16 = 15_000; // > 10_000 bps (100%)
+pub fn fee_cap() -> i64 {
+    let max_fee_bps = 15_000;
+    max_fee_bps
+}
 ```
 
 Good:
 
 ```text
-const MAX_FEE_BPS: u16 = 500; // 5.00%
+pub fn fee_cap() -> i64 {
+    let max_fee_bps = 500;
+    max_fee_bps
+}
 ```
 
 ## Remediation
 
-Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.
+check the units and bounds of the constant; see the linked authority
 
 ---
 
@@ -623,6 +666,7 @@ Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.
 - Family: `num`
 - Severity: `warning`
 - Confidence: `medium`
+- Applies to: .rs, .ts, .js, .sol
 - Authority: https://furet.sh/rules/num/constant-order-of-magnitude
 
 ## Summary
@@ -631,22 +675,24 @@ Integer literal near wei/decimals context has a suspicious magnitude.
 
 ## Why It Matters
 
-Off-by-one-zero errors in 1e6 (USDC) vs 1e18 (wei) constants cause catastrophic accounting errors.
+Constants <= 10^8 or >= 10^24 within 3 lines of wei/gwei/decimals/eth/ether declarations often indicate wrong token-decimal scaling.
 
 ## Example
 
 Bad:
 
 ```text
-const ONE_USDC = 1_000_000_000_000_000_000; // 18 decimals instead of 6
+uint8 public decimals = 18;
+uint256 public gasFloor = 5000000;
 ```
 
 Good:
 
 ```text
-const ONE_USDC = 1_000_000; // 6 decimals
+uint8 public decimals = 18;
+uint256 public gasFloor = 5_000_000_000_000_000;
 ```
 
 ## Remediation
 
-Check token decimals and use explicit unit constants or checked helpers.
+check the units and bounds of the constant; see the linked authority

@@ -3,6 +3,7 @@
 - Family: `sec`
 - Severity: `issue`
 - Confidence: `high`
+- Applies to: All non-test, non-fixture files
 - Authority: https://cwe.mitre.org/data/definitions/798.html
 
 ## Summary
@@ -18,15 +19,19 @@ Committed secrets persist in git history and are harvested within seconds of pus
 Bad:
 
 ```text
-const API_KEY = "sk_live_EXAMPLE_0000000000000000";
+const config = {
+  apiKey: "sk-live-abcdefghij1234567890",
+};
 ```
 
 Good:
 
 ```text
-const API_KEY = process.env.API_KEY;
+const config = {
+  apiKey: process.env.API_KEY,
+};
 ```
 
 ## Remediation
 
-Move the credential to an environment variable or secrets manager and rotate the exposed value.
+move the credential to an environment variable or secrets manager and rotate the exposed value

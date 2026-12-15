@@ -2,7 +2,8 @@
 
 - Family: `num`
 - Severity: `issue`
-- Confidence: `high`
+- Confidence: `certain`
+- Applies to: .rs, .ts, .js, .sol
 - Authority: https://furet.sh/rules/num/percent-bounds
 
 ## Summary
@@ -18,15 +19,21 @@ Confusing 0.05 (5%) with 5 or 500 bps causes 100x fee, slippage, or rate-limit b
 Bad:
 
 ```text
-const MAX_FEE_BPS: u16 = 15_000; // > 10_000 bps (100%)
+pub fn fee_cap() -> i64 {
+    let max_fee_bps = 15_000;
+    max_fee_bps
+}
 ```
 
 Good:
 
 ```text
-const MAX_FEE_BPS: u16 = 500; // 5.00%
+pub fn fee_cap() -> i64 {
+    let max_fee_bps = 500;
+    max_fee_bps
+}
 ```
 
 ## Remediation
 
-Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.
+check the units and bounds of the constant; see the linked authority

@@ -10,6 +10,7 @@ export interface RuleSpec {
   slug: string;
   severity: Severity;
   confidence: 'certain' | 'high' | 'medium';
+  applies: string;
   summary: string;
   why: string;
   badExample: string;
@@ -59,11 +60,12 @@ export const RULES: RuleSpec[] = [
     slug: 'oversize-file',
     severity: 'suggestion',
     confidence: 'certain',
+    applies: 'All non-generated files (> 400 lines)',
     summary: 'File exceeds the oversize line threshold (400 lines).',
     why: 'Large monolithic files slow down code review, hide unrelated changes, and increase merge conflicts.',
-    badExample: '// src/engine.rs (642 lines) — parser, validator, and HTTP client in one file',
-    goodExample: '// Split into src/parser.rs, src/validator.rs, and src/client.rs (<400 lines each)',
-    remediation: 'Split the file into focused modules or suppress with an inline ignore once reviewed.',
+    badExample: '// src/engine.rs (401+ lines) — parser, validator, and HTTP client in one file',
+    goodExample: '// Split into src/parser.rs, src/validator.rs, and src/client.rs (<= 400 lines each)',
+    remediation: 'split the file or suppress with an inline ignore once reviewed (threshold: 400 lines)',
     authority: `${SITE_URL}/rules/hygiene/oversize-file`,
   },
   {
@@ -71,12 +73,13 @@ export const RULES: RuleSpec[] = [
     family: 'hygiene',
     slug: 'generated-file',
     severity: 'info',
-    confidence: 'certain',
+    confidence: 'high',
+    applies: 'Paths matching .min.js, .min.css, .pb.go, _pb2.py, .generated.swift, .g.cs, or lockfiles',
     summary: 'Path matches a generated-code pattern.',
     why: 'Generated files bloat diffs and should be distinguishable from hand-authored logic during review.',
-    badExample: 'src/proto/generated_pb.rs',
+    badExample: 'dist/bundle.min.js',
     goodExample: 'Keep generated outputs marked or excluded from manual review noise.',
-    remediation: 'No action needed; generated files are reported for transparency.',
+    remediation: 'no action needed; generated files are reported for transparency',
     authority: `${SITE_URL}/rules/hygiene/generated-file`,
   },
   {
@@ -84,12 +87,13 @@ export const RULES: RuleSpec[] = [
     family: 'wf',
     slug: 'missing-permission',
     severity: 'issue',
-    confidence: 'high',
+    confidence: 'certain',
+    applies: '.github/workflows/*.yml, .github/workflows/*.yaml',
     summary: 'Workflow uses gh pr or gh api without a least-privilege permissions block.',
     why: 'Without explicit permissions, GITHUB_TOKEN inherits broad repository defaults, expanding blast radius.',
-    badExample: 'jobs:\n  triage:\n    runs-on: ubuntu-26.04-arm\n    steps:\n      - run: gh pr comment "$PR" --body "ok"',
+    badExample: 'name: positive\non: push\njobs:\n  triage:\n    runs-on: ubuntu-26.04-arm\n    steps:\n      - run: gh pr merge --auto "$PR"',
     goodExample: 'permissions:\n  contents: read\n  pull-requests: write',
-    remediation: 'Declare a minimal top-level or job-level permissions block.',
+    remediation: 'see the linked authority for the recommended fix',
     authority: 'https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication',
     externalAuthority: 'https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication',
   },
@@ -99,11 +103,12 @@ export const RULES: RuleSpec[] = [
     slug: 'pull-request-target',
     severity: 'issue',
     confidence: 'high',
+    applies: '.github/workflows/*.yml, .github/workflows/*.yaml',
     summary: 'pull_request_target job checks out and executes PR-head code.',
     why: 'pull_request_target runs in the base repo context with write tokens and secrets; checking out untrusted PR head code enables arbitrary code execution.',
-    badExample: 'on:\n  pull_request_target:\nsteps:\n  - uses: actions/checkout@v4\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}\n  - run: make test',
+    badExample: 'name: positive\non:\n  pull_request_target:\njobs:\n  build:\n    runs-on: ubuntu-26.04-arm\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: make test',
     goodExample: 'on:\n  pull_request:\nsteps:\n  - uses: actions/checkout@v4\n  - run: make test',
-    remediation: 'Use pull_request for untrusted code execution, or never checkout/run PR head refs inside pull_request_target.',
+    remediation: 'see the linked authority for the recommended fix',
     authority: 'https://securitylab.github.com/research/github-actions-preventing-pwn-requests/',
     externalAuthority: 'https://securitylab.github.com/research/github-actions-preventing-pwn-requests/',
   },
@@ -112,12 +117,13 @@ export const RULES: RuleSpec[] = [
     family: 'wf',
     slug: 'cron-window',
     severity: 'warning',
-    confidence: 'high',
-    summary: 'Scheduled cron expression can never fire as intended.',
-    why: 'Impossible or contradictory cron fields (such as Feb 30 or mismatched day-of-month/day-of-week assumptions) silently disable scheduled jobs.',
-    badExample: 'on:\n  schedule:\n    - cron: "0 0 31 2 *"',
+    confidence: 'medium',
+    applies: '.github/workflows/*.yml, .github/workflows/*.yaml',
+    summary: 'Scheduled cron expression has invalid fields or sets both day-of-month and day-of-week.',
+    why: 'Cron expressions with != 5 fields or non-wildcard day-of-month and day-of-week together (OR semantics in standard cron) rarely fire as authors expect.',
+    badExample: 'on:\n  schedule:\n    - cron: "0 0 1 * 1"',
     goodExample: 'on:\n  schedule:\n    - cron: "0 0 1 * *"',
-    remediation: 'Verify the cron schedule expression against a standard 5-field UTC parser.',
+    remediation: 'see the linked authority for the recommended fix',
     authority: 'https://crontab.guru/#0_0_1_*_1',
     externalAuthority: 'https://crontab.guru/#0_0_1_*_1',
   },
@@ -126,12 +132,13 @@ export const RULES: RuleSpec[] = [
     family: 'wf',
     slug: 'env-mismatch',
     severity: 'issue',
-    confidence: 'high',
+    confidence: 'certain',
+    applies: '.github/workflows/*.yml, .github/workflows/*.yaml (when .furet/environments.toml is configured)',
     summary: 'Workflow uses an environment not declared in .furet/environments.toml.',
     why: 'Deploying to an undeclared environment name bypasses protection rules, reviewers, and scoped secrets.',
-    badExample: 'environment: prod-typo',
+    badExample: 'environment: production  # undeclared in .furet/environments.toml',
     goodExample: '# .furet/environments.toml: protected = ["production"]\nenvironment: production',
-    remediation: 'Align the workflow environment name with .furet/environments.toml.',
+    remediation: 'see the linked authority for the recommended fix',
     authority: 'https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments',
     externalAuthority: 'https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments',
   },
@@ -141,11 +148,12 @@ export const RULES: RuleSpec[] = [
     slug: 'hardcoded-secret',
     severity: 'issue',
     confidence: 'high',
+    applies: 'All non-test, non-fixture files',
     summary: 'Hardcoded credential (API key, password, or token) detected.',
     why: 'Committed secrets persist in git history and are harvested within seconds of pushing to public or shared remotes.',
-    badExample: 'const API_KEY = "sk_live_EXAMPLE_0000000000000000";',
-    goodExample: 'const API_KEY = process.env.API_KEY;',
-    remediation: 'Move the credential to an environment variable or secrets manager and rotate the exposed value.',
+    badExample: 'const config = {\n  apiKey: "sk-live-abcdefghij1234567890",\n};',
+    goodExample: 'const config = {\n  apiKey: process.env.API_KEY,\n};',
+    remediation: 'move the credential to an environment variable or secrets manager and rotate the exposed value',
     authority: 'https://cwe.mitre.org/data/definitions/798.html',
     externalAuthority: 'https://cwe.mitre.org/data/definitions/798.html',
   },
@@ -155,11 +163,12 @@ export const RULES: RuleSpec[] = [
     slug: 'fail-open-cast',
     severity: 'suggestion',
     confidence: 'medium',
+    applies: '.rs, .ts, .mts, .cts, .js, .mjs',
     summary: 'Parsing failure silently falls back to a default value.',
-    why: 'Swallowing parse errors with unwrap_or_default or silent fallbacks hides malformed input and causes silent misconfiguration.',
-    badExample: 'let limit: u64 = raw.parse().unwrap_or(0);',
-    goodExample: 'let limit: u64 = raw.parse().context("invalid limit")?;',
-    remediation: 'Handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting.',
+    why: 'Swallowing parse errors with unwrap_or_default(), silent catch blocks, or nullish casts hides malformed input and causes silent misconfiguration.',
+    badExample: 'pub fn load(s: &str) -> Config {\n    let cfg: Config = serde_json::from_str(s).unwrap_or_default();\n    cfg\n}',
+    goodExample: 'pub fn load(s: &str) -> anyhow::Result<Config> {\n    Ok(serde_json::from_str(s)?)\n}',
+    remediation: 'handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting',
     authority: `${SITE_URL}/rules/parse/fail-open-cast`,
   },
   {
@@ -167,12 +176,13 @@ export const RULES: RuleSpec[] = [
     family: 'parse',
     slug: 'unknown-to-permissive',
     severity: 'warning',
-    confidence: 'high',
+    confidence: 'medium',
+    applies: '.rs, .ts, .mts, .cts, .js, .mjs',
     summary: 'Unknown or unrecognized input maps to an enabled or live state.',
-    why: 'Fallback arms that map unknown strings/enums to allow, true, or live fail open when schemas drift.',
-    badExample: 'match mode {\n  "dry" => Mode::DryRun,\n  _ => Mode::Live,\n}',
-    goodExample: 'match mode {\n  "dry" => Ok(Mode::DryRun),\n  "live" => Ok(Mode::Live),\n  other => Err(anyhow!("unknown mode: {other}")),\n}',
-    remediation: 'Fail closed on unknown variants and return an explicit error.',
+    why: 'Fallback arms (_ => true, default: return true) near a parse or validation call fail open when schemas drift.',
+    badExample: 'function isEnabled(raw: string): boolean {\n  const mode = JSON.parse(raw);\n  switch (mode) {\n    case "strict": return true;\n    default: return true;\n  }\n}',
+    goodExample: 'function isEnabled(raw: string): boolean {\n  const mode = JSON.parse(raw);\n  switch (mode) {\n    case "strict": return true;\n    default: return false;\n  }\n}',
+    remediation: 'handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting',
     authority: `${SITE_URL}/rules/parse/unknown-to-permissive`,
   },
   {
@@ -180,12 +190,13 @@ export const RULES: RuleSpec[] = [
     family: 'num',
     slug: 'percent-bounds',
     severity: 'issue',
-    confidence: 'high',
+    confidence: 'certain',
+    applies: '.rs, .ts, .js, .sol',
     summary: 'Percent, basis-points, or rate value outside valid bounds.',
     why: 'Confusing 0.05 (5%) with 5 or 500 bps causes 100x fee, slippage, or rate-limit bugs.',
-    badExample: 'const MAX_FEE_BPS: u16 = 15_000; // > 10_000 bps (100%)',
-    goodExample: 'const MAX_FEE_BPS: u16 = 500; // 5.00%',
-    remediation: 'Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.',
+    badExample: 'pub fn fee_cap() -> i64 {\n    let max_fee_bps = 15_000;\n    max_fee_bps\n}',
+    goodExample: 'pub fn fee_cap() -> i64 {\n    let max_fee_bps = 500;\n    max_fee_bps\n}',
+    remediation: 'check the units and bounds of the constant; see the linked authority',
     authority: `${SITE_URL}/rules/num/percent-bounds`,
   },
   {
@@ -194,11 +205,12 @@ export const RULES: RuleSpec[] = [
     slug: 'constant-order-of-magnitude',
     severity: 'warning',
     confidence: 'medium',
+    applies: '.rs, .ts, .js, .sol',
     summary: 'Integer literal near wei/decimals context has a suspicious magnitude.',
-    why: 'Off-by-one-zero errors in 1e6 (USDC) vs 1e18 (wei) constants cause catastrophic accounting errors.',
-    badExample: 'const ONE_USDC = 1_000_000_000_000_000_000; // 18 decimals instead of 6',
-    goodExample: 'const ONE_USDC = 1_000_000; // 6 decimals',
-    remediation: 'Check token decimals and use explicit unit constants or checked helpers.',
+    why: 'Constants <= 10^8 or >= 10^24 within 3 lines of wei/gwei/decimals/eth/ether declarations often indicate wrong token-decimal scaling.',
+    badExample: 'uint8 public decimals = 18;\nuint256 public gasFloor = 5000000;',
+    goodExample: 'uint8 public decimals = 18;\nuint256 public gasFloor = 5_000_000_000_000_000;',
+    remediation: 'check the units and bounds of the constant; see the linked authority',
     authority: `${SITE_URL}/rules/num/constant-order-of-magnitude`,
   },
 ];
@@ -206,7 +218,7 @@ export const RULES: RuleSpec[] = [
 export const CLI_COMMANDS = [
   {
     command: 'furet review [REFERENCE]',
-    description: 'Review a git diff (Layer 0 deterministic rules + optional Layer 1 Clef 2 decision model); defaults to working tree.',
+    description: 'Review a git diff (Layer 0 rules + optional Layer 1 Clef 2 decision model); defaults to working tree unless --base or --staged is passed.',
     flags: [
       '--base <BASE>',
       '--staged',
@@ -218,10 +230,10 @@ export const CLI_COMMANDS = [
   },
   {
     command: 'furet scan [PATH]',
-    description: 'Scan a file tree with deterministic Layer 0 rules; defaults to current directory.',
+    description: 'Scan a file tree with deterministic Layer 0 rules (skips .git, node_modules, target, .venv); defaults to current directory.',
     flags: [
       '--fail-on <info|suggestion|warning|issue>',
-      '--exclude <PREFIX>',
+      '--exclude <PATTERN>',
       '--output <text|json|sarif>',
     ],
   },
@@ -232,7 +244,7 @@ export const CLI_COMMANDS = [
   },
   {
     command: 'furet rules list',
-    description: 'List all registered Layer 0 rules with severity and authority metadata.',
+    description: 'List all registered Layer 0 rules with severity, confidence, override status, and authority metadata.',
     flags: [],
   },
 ];
@@ -244,10 +256,10 @@ export const EXIT_CODES = [
 ];
 
 export const RISK_AREAS = [
-  { area: 'money', priority: 1, description: 'Financial, billing, token, fee, and decimal math paths.' },
-  { area: 'auth', priority: 2, description: 'Authentication, authorization, permissions, and secret handling.' },
-  { area: 'ci', priority: 3, description: 'GitHub Actions workflows, release pipelines, and environment configs.' },
-  { area: 'data', priority: 4, description: 'Parsing, serialization, migrations, and persistence boundaries.' },
+  { area: 'money', priority: 1, description: 'Exact tokens: pay, payment(s), payout(s), charge, refund, wei, billing, invoice, stripe, ledger.' },
+  { area: 'auth', priority: 2, description: 'Exact tokens: auth, oauth, jwt, rbac, acl, credential(s), session(s).' },
+  { area: 'ci', priority: 3, description: 'Changed paths starting with .github/workflows/.' },
+  { area: 'data', priority: 4, description: 'Path tokens: migration(s), schema(s), database, or .sql files.' },
   { area: 'none', priority: 5, description: 'Default low-risk surface when no higher risk area matches.' },
 ];
 
@@ -262,27 +274,12 @@ needs_human_threshold = 0.65
 money = { verdict = "request_changes", min_severity = "warning" }
 auth  = { verdict = "request_changes", min_severity = "warning" }`;
 
-export const SAMPLE_FIXTURE_DIFF = `diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
---- a/.github/workflows/ci.yml
-+++ b/.github/workflows/ci.yml
-@@ -1,6 +1,11 @@
- name: positive
- on:
--  pull_request:
-+  pull_request_target:
- jobs:
-   build:
-     runs-on: ubuntu-26.04-arm
-     steps:
-       - uses: actions/checkout@v4
-+        with:
-+          ref: \${{ github.event.pull_request.head.sha }}
-+      - run: make test`;
+export const ENVIRONMENTS_TOML_EXAMPLE = `protected = ["production", "staging"]`;
 
 export const SAMPLE_REPORT_JSON = {
   schema: 'furet.report/v1',
   layer: 'deterministic',
-  verdict: 'request_changes',
+  verdict: 'approve',
   risk_area: 'ci',
   findings: [
     {
@@ -292,7 +289,7 @@ export const SAMPLE_REPORT_JSON = {
       file: '.github/workflows/ci.yml',
       line: 10,
       message:
-        'workflow triggers on pull_request_target and checks out PR-head code while running build/test steps in the same untrusted context',
+        'workflow triggers on pull_request_target and checks out PR-head code (refs/pull/*/head or head.sha) while running build/test steps in the same untrusted context; a fork can execute arbitrary code with privileged secrets',
       remediation: 'see the linked authority for the recommended fix',
       authority: 'https://securitylab.github.com/research/github-actions-preventing-pwn-requests/',
       origin: 'rule',
@@ -317,6 +314,7 @@ export function renderRuleMarkdown(rule: RuleSpec): string {
     `- Family: \`${rule.family}\``,
     `- Severity: \`${rule.severity}\``,
     `- Confidence: \`${rule.confidence}\``,
+    `- Applies to: ${rule.applies}`,
     `- Authority: ${rule.authority}`,
     '',
     '## Summary',
@@ -356,7 +354,7 @@ export function renderOverviewMarkdown(): string {
     'Stop asking a chatbot to be a linter.',
     '',
     'furet.sh is a local-first deterministic code review CLI in Rust (Apache-2.0).',
-    'Layer 0 runs 11 keyless offline rules over git diffs and file trees.',
+    `Layer 0 runs ${RULES.length} keyless offline rules over git diffs and file trees.`,
     'Layer 1 optionally runs one Clef 2 decision-model call via Cloudflare Workers AI (BYOK) and degrades cleanly to Layer 0 without keys.',
     '',
     '## Install',
@@ -404,11 +402,18 @@ export function renderPolicyMarkdown(): string {
     '# Policy & Layer 1 Configuration',
     '',
     'Policy-is-code via `furet.toml` defines gating thresholds and deterministic `risk_area` precedence (`money > auth > ci > data > none`).',
+    'Load order: `--policy <PATH>` > repo-root `furet.toml` > built-in defaults (no merge).',
     '',
     '## Example `furet.toml`',
     '',
     '```toml',
     POLICY_TOML_EXAMPLE,
+    '```',
+    '',
+    '## Protected Environments (`.furet/environments.toml`)',
+    '',
+    '```toml',
+    ENVIRONMENTS_TOML_EXAMPLE,
     '```',
     '',
     '## Layer 1 (Optional Clef 2)',

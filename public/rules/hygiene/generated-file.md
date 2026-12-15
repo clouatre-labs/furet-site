@@ -2,7 +2,8 @@
 
 - Family: `hygiene`
 - Severity: `info`
-- Confidence: `certain`
+- Confidence: `high`
+- Applies to: Paths matching .min.js, .min.css, .pb.go, _pb2.py, .generated.swift, .g.cs, or lockfiles
 - Authority: https://furet.sh/rules/hygiene/generated-file
 
 ## Summary
@@ -18,7 +19,7 @@ Generated files bloat diffs and should be distinguishable from hand-authored log
 Bad:
 
 ```text
-src/proto/generated_pb.rs
+dist/bundle.min.js
 ```
 
 Good:
@@ -29,4 +30,4 @@ Keep generated outputs marked or excluded from manual review noise.
 
 ## Remediation
 
-No action needed; generated files are reported for transparency.
+no action needed; generated files are reported for transparency
