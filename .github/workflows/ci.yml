@@ -33,13 +33,29 @@ jobs:
     with:
       label: ${{ github.event.repository.visibility == 'public' && 'ubuntu-26.04-arm' || 'oci-arm' }}
 
+  site:
+    name: Site Check, Test & Build
+    runs-on: ${{ github.event.repository.visibility == 'public' && 'ubuntu-26.04-arm' || 'oci-arm' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun test
+      - run: bun run build
+
   # Single required aggregate check: add language jobs (build, test, lint) to
   # `needs` as the codebase grows.
   ci-result:
     name: CI Result
     runs-on: ${{ github.event.repository.visibility == 'public' && 'ubuntu-26.04-arm' || 'oci-arm' }}
     timeout-minutes: 2
-    needs: [lint-commits, security-lint]
+    needs: [lint-commits, security-lint, site]
     if: always()
     permissions: {}
     steps:

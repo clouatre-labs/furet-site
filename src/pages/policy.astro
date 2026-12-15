@@ -1,0 +1,56 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { POLICY_TOML_EXAMPLE, RISK_AREAS } from '../data/furet.ts';
+---
+
+<BaseLayout
+  title="Policy & Layer 1 — furet.sh"
+  description="Configure furet.toml thresholds, deterministic risk_area routing, and optional BYOK Clef 2 decision triage."
+  markdownPath="/policy.md"
+  canonicalPath="/policy"
+>
+  <h1>Policy &amp; Layer 1</h1>
+  <p class="lead">
+    Policy-is-code via <code>furet.toml</code> replaces brittle prompt tuning with versioned thresholds and
+    deterministic risk routing.
+  </p>
+
+  <h2>Example furet.toml</h2>
+  <pre><code>{POLICY_TOML_EXAMPLE}</code></pre>
+
+  <h2>Deterministic Risk Areas</h2>
+  <p class="muted">Evaluated in strict precedence order: <code>money &gt; auth &gt; ci &gt; data &gt; none</code>.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Priority</th>
+        <th>Area</th>
+        <th>Scope</th>
+      </tr>
+    </thead>
+    <tbody>
+      {RISK_AREAS.map((r) => (
+        <tr>
+          <td class="mono">{r.priority}</td>
+          <td class="mono">{r.area}</td>
+          <td>{r.description}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>Optional Layer 1 (Clef 2)</h2>
+  <p>
+    When both <code>CLOUDFLARE_API_TOKEN</code> and <code>CLOUDFLARE_ACCOUNT_ID</code> are present (and{' '}
+    <code>--no-model</code> is not set), <code>furet review</code> makes a single 10-second request to{' '}
+    <code>@cf/cloudflare/clef-2</code> (zero data retention, secret-redacted payload capped at 4 KiB/file and 32 KiB
+    total) returning <code>needs_human</code> and per-finding <code>keep</code> / <code>drop</code> /{' '}
+    <code>escalate</code> verdicts.
+  </p>
+  <p class="muted">
+    Missing keys, timeouts, or network errors degrade cleanly to Layer 0 only.
+  </p>
+</BaseLayout>

@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import { describe, expect, it } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RULES, VERSION } from '../src/data/furet.ts';
+
+const PUBLIC_DIR = join(import.meta.dir, '..', 'public');
+
+describe('Generated machine surfaces drift check', () => {
+  it('generates llms.txt, llms-full.txt, skill.md, sitemap.xml, _headers, and well-known manifests', () => {
+    for (const rel of [
+      'llms.txt',
+      'llms-full.txt',
+      'skill.md',
+      'sitemap.xml',
+      '_headers',
+      '_redirects',
+      '.well-known/mcp.json',
+      '.well-known/webmcp.json',
+      '.well-known/security.txt',
+    ]) {
+      const full = join(PUBLIC_DIR, rel);
+      expect(existsSync(full)).toBe(true);
+      expect(readFileSync(full, 'utf8').length).toBeGreaterThan(20);
+    }
+
+    const llms = readFileSync(join(PUBLIC_DIR, 'llms.txt'), 'utf8');
+    expect(llms).toContain(`v${VERSION}`);
+    const sitemap = readFileSync(join(PUBLIC_DIR, 'sitemap.xml'), 'utf8');
+    expect(sitemap).toContain('https://furet.sh/rules/hygiene/oversize-file');
+  });
+
+  it('generates a non-empty .md twin for every registered rule', () => {
+    const llms = readFileSync(join(PUBLIC_DIR, 'llms.txt'), 'utf8');
+    for (const rule of RULES) {
+      const mdPath = join(PUBLIC_DIR, `rules/${rule.family}/${rule.slug}.md`);
+      expect(existsSync(mdPath)).toBe(true);
+      expect(readFileSync(mdPath, 'utf8')).toContain(`# ${rule.id}`);
+      expect(llms).toContain(rule.id);
+    }
+  });
+});

@@ -1,0 +1,652 @@
+# furet.sh (furet-cli v0.3.1)
+
+Stop asking a chatbot to be a linter.
+
+furet.sh is a local-first deterministic code review CLI in Rust (Apache-2.0).
+Layer 0 runs 11 keyless offline rules over git diffs and file trees.
+Layer 1 optionally runs one Clef 2 decision-model call via Cloudflare Workers AI (BYOK) and degrades cleanly to Layer 0 without keys.
+
+## Install
+
+```sh
+brew install clouatre-labs/tap/furet
+cargo install furet-cli
+```
+
+## Quickstart
+
+```sh
+furet review --base main
+furet scan --output sarif
+```
+
+## Links
+
+- Repository: https://github.com/clouatre-labs/furet.sh
+- Rules: https://furet.sh/rules
+- Policy: https://furet.sh/policy
+- CLI: https://furet.sh/cli
+- Skill: https://furet.sh/skill.md
+- MCP: https://furet.sh/mcp
+
+---
+
+# furet.sh Layer 0 Rules
+
+Version: 0.3.1 (11 rules across 5 families)
+
+## hygiene/oversize-file
+
+- Severity: `suggestion` | Confidence: `certain`
+- Summary: File exceeds the oversize line threshold (400 lines).
+- Remediation: Split the file into focused modules or suppress with an inline ignore once reviewed.
+- Details: https://furet.sh/rules/hygiene/oversize-file
+
+## hygiene/generated-file
+
+- Severity: `info` | Confidence: `certain`
+- Summary: Path matches a generated-code pattern.
+- Remediation: No action needed; generated files are reported for transparency.
+- Details: https://furet.sh/rules/hygiene/generated-file
+
+## wf/missing-permission
+
+- Severity: `issue` | Confidence: `high`
+- Summary: Workflow uses gh pr or gh api without a least-privilege permissions block.
+- Remediation: Declare a minimal top-level or job-level permissions block.
+- Details: https://furet.sh/rules/wf/missing-permission
+
+## wf/pull-request-target
+
+- Severity: `issue` | Confidence: `high`
+- Summary: pull_request_target job checks out and executes PR-head code.
+- Remediation: Use pull_request for untrusted code execution, or never checkout/run PR head refs inside pull_request_target.
+- Details: https://furet.sh/rules/wf/pull-request-target
+
+## wf/cron-window
+
+- Severity: `warning` | Confidence: `high`
+- Summary: Scheduled cron expression can never fire as intended.
+- Remediation: Verify the cron schedule expression against a standard 5-field UTC parser.
+- Details: https://furet.sh/rules/wf/cron-window
+
+## wf/env-mismatch
+
+- Severity: `issue` | Confidence: `high`
+- Summary: Workflow uses an environment not declared in .furet/environments.toml.
+- Remediation: Align the workflow environment name with .furet/environments.toml.
+- Details: https://furet.sh/rules/wf/env-mismatch
+
+## sec/hardcoded-secret
+
+- Severity: `issue` | Confidence: `high`
+- Summary: Hardcoded credential (API key, password, or token) detected.
+- Remediation: Move the credential to an environment variable or secrets manager and rotate the exposed value.
+- Details: https://furet.sh/rules/sec/hardcoded-secret
+
+## parse/fail-open-cast
+
+- Severity: `suggestion` | Confidence: `medium`
+- Summary: Parsing failure silently falls back to a default value.
+- Remediation: Handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting.
+- Details: https://furet.sh/rules/parse/fail-open-cast
+
+## parse/unknown-to-permissive
+
+- Severity: `warning` | Confidence: `high`
+- Summary: Unknown or unrecognized input maps to an enabled or live state.
+- Remediation: Fail closed on unknown variants and return an explicit error.
+- Details: https://furet.sh/rules/parse/unknown-to-permissive
+
+## num/percent-bounds
+
+- Severity: `issue` | Confidence: `high`
+- Summary: Percent, basis-points, or rate value outside valid bounds.
+- Remediation: Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.
+- Details: https://furet.sh/rules/num/percent-bounds
+
+## num/constant-order-of-magnitude
+
+- Severity: `warning` | Confidence: `medium`
+- Summary: Integer literal near wei/decimals context has a suspicious magnitude.
+- Remediation: Check token decimals and use explicit unit constants or checked helpers.
+- Details: https://furet.sh/rules/num/constant-order-of-magnitude
+
+---
+
+# Policy & Layer 1 Configuration
+
+Policy-is-code via `furet.toml` defines gating thresholds and deterministic `risk_area` precedence (`money > auth > ci > data > none`).
+
+## Example `furet.toml`
+
+```toml
+[policy]
+version = 1
+
+[gate]
+fail_on = ["issue"]
+needs_human_threshold = 0.65
+
+[risk]
+money = { verdict = "request_changes", min_severity = "warning" }
+auth  = { verdict = "request_changes", min_severity = "warning" }
+```
+
+## Layer 1 (Optional Clef 2)
+
+- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables.
+- Single request to `@cf/cloudflare/clef-2`, 10s hard timeout, zero retries, secret redaction before send.
+- Missing keys, `--no-model`, or timeouts degrade cleanly to Layer 0 only.
+
+---
+
+# furet CLI Reference
+
+Binary: `furet` (crate `furet-cli` v0.3.1)
+
+## Subcommands
+
+### `furet review [REFERENCE]`
+
+Review a git diff (Layer 0 deterministic rules + optional Layer 1 Clef 2 decision model); defaults to working tree.
+
+Flags: `--base <BASE>`, `--staged`, `--fail-on <info|suggestion|warning|issue>`, `--output <text|json|sarif>`, `--no-model`, `--policy <PATH>`
+
+### `furet scan [PATH]`
+
+Scan a file tree with deterministic Layer 0 rules; defaults to current directory.
+
+Flags: `--fail-on <info|suggestion|warning|issue>`, `--exclude <PREFIX>`, `--output <text|json|sarif>`
+
+### `furet policy validate`
+
+Validate and print the effective furet.toml policy configuration.
+
+Flags: `--policy <PATH>`
+
+### `furet rules list`
+
+List all registered Layer 0 rules with severity and authority metadata.
+
+## Exit Codes
+
+- `0`: Clean or approve verdict with no findings at or above --fail-on.
+- `1`: Findings at or above --fail-on, or verdict is request_changes or needs_human.
+- `2`: CLI usage, policy parse, or runtime/environment error.
+
+## Report Contract (`furet.report/v1`)
+
+```json
+{
+  "schema": "furet.report/v1",
+  "layer": "deterministic",
+  "verdict": "request_changes",
+  "risk_area": "ci",
+  "findings": [
+    {
+      "rule_id": "wf/pull-request-target",
+      "severity": "issue",
+      "confidence": "high",
+      "file": ".github/workflows/ci.yml",
+      "line": 10,
+      "message": "workflow triggers on pull_request_target and checks out PR-head code while running build/test steps in the same untrusted context",
+      "remediation": "see the linked authority for the recommended fix",
+      "authority": "https://securitylab.github.com/research/github-actions-preventing-pwn-requests/",
+      "origin": "rule"
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "by_severity": {
+      "issue": 1
+    }
+  }
+}
+```
+
+---
+
+---
+name: furet-review
+description: Run deterministic local-first code review with furet and self-repair findings from furet.report/v1 JSON.
+---
+
+# furet.sh Agent Skill
+
+Use `furet` to catch deterministic CI, security, parsing, numeric, and hygiene defects locally before opening a pull request.
+
+## 1. Install or Verify
+
+```sh
+command -v furet || brew install clouatre-labs/tap/furet || cargo install furet-cli
+```
+
+## 2. Run Machine-Readable Review
+
+```sh
+furet review --base main --no-model --output json
+```
+
+- Exit `0`: clean or approved.
+- Exit `1`: findings at or above `--fail-on` (or `request_changes` / `needs_human`).
+- Exit `2`: CLI usage or policy error.
+
+## 3. Self-Repair Loop
+
+1. Parse `findings[]` in the `furet.report/v1` JSON output.
+2. Inspect `rule_id`, `file`, `line`, `message`, `remediation`, and `authority`.
+3. Apply the minimal fix at `file:line` and re-run `furet review --base main --no-model --output json` until exit code `0`.
+
+---
+
+# hygiene/oversize-file
+
+- Family: `hygiene`
+- Severity: `suggestion`
+- Confidence: `certain`
+- Authority: https://furet.sh/rules/hygiene/oversize-file
+
+## Summary
+
+File exceeds the oversize line threshold (400 lines).
+
+## Why It Matters
+
+Large monolithic files slow down code review, hide unrelated changes, and increase merge conflicts.
+
+## Example
+
+Bad:
+
+```text
+// src/engine.rs (642 lines) — parser, validator, and HTTP client in one file
+```
+
+Good:
+
+```text
+// Split into src/parser.rs, src/validator.rs, and src/client.rs (<400 lines each)
+```
+
+## Remediation
+
+Split the file into focused modules or suppress with an inline ignore once reviewed.
+
+---
+
+# hygiene/generated-file
+
+- Family: `hygiene`
+- Severity: `info`
+- Confidence: `certain`
+- Authority: https://furet.sh/rules/hygiene/generated-file
+
+## Summary
+
+Path matches a generated-code pattern.
+
+## Why It Matters
+
+Generated files bloat diffs and should be distinguishable from hand-authored logic during review.
+
+## Example
+
+Bad:
+
+```text
+src/proto/generated_pb.rs
+```
+
+Good:
+
+```text
+Keep generated outputs marked or excluded from manual review noise.
+```
+
+## Remediation
+
+No action needed; generated files are reported for transparency.
+
+---
+
+# wf/missing-permission
+
+- Family: `wf`
+- Severity: `issue`
+- Confidence: `high`
+- Authority: https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication
+
+## Summary
+
+Workflow uses gh pr or gh api without a least-privilege permissions block.
+
+## Why It Matters
+
+Without explicit permissions, GITHUB_TOKEN inherits broad repository defaults, expanding blast radius.
+
+## Example
+
+Bad:
+
+```text
+jobs:
+  triage:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - run: gh pr comment "$PR" --body "ok"
+```
+
+Good:
+
+```text
+permissions:
+  contents: read
+  pull-requests: write
+```
+
+## Remediation
+
+Declare a minimal top-level or job-level permissions block.
+
+---
+
+# wf/pull-request-target
+
+- Family: `wf`
+- Severity: `issue`
+- Confidence: `high`
+- Authority: https://securitylab.github.com/research/github-actions-preventing-pwn-requests/
+
+## Summary
+
+pull_request_target job checks out and executes PR-head code.
+
+## Why It Matters
+
+pull_request_target runs in the base repo context with write tokens and secrets; checking out untrusted PR head code enables arbitrary code execution.
+
+## Example
+
+Bad:
+
+```text
+on:
+  pull_request_target:
+steps:
+  - uses: actions/checkout@v4
+    with:
+      ref: ${{ github.event.pull_request.head.sha }}
+  - run: make test
+```
+
+Good:
+
+```text
+on:
+  pull_request:
+steps:
+  - uses: actions/checkout@v4
+  - run: make test
+```
+
+## Remediation
+
+Use pull_request for untrusted code execution, or never checkout/run PR head refs inside pull_request_target.
+
+---
+
+# wf/cron-window
+
+- Family: `wf`
+- Severity: `warning`
+- Confidence: `high`
+- Authority: https://crontab.guru/#0_0_1_*_1
+
+## Summary
+
+Scheduled cron expression can never fire as intended.
+
+## Why It Matters
+
+Impossible or contradictory cron fields (such as Feb 30 or mismatched day-of-month/day-of-week assumptions) silently disable scheduled jobs.
+
+## Example
+
+Bad:
+
+```text
+on:
+  schedule:
+    - cron: "0 0 31 2 *"
+```
+
+Good:
+
+```text
+on:
+  schedule:
+    - cron: "0 0 1 * *"
+```
+
+## Remediation
+
+Verify the cron schedule expression against a standard 5-field UTC parser.
+
+---
+
+# wf/env-mismatch
+
+- Family: `wf`
+- Severity: `issue`
+- Confidence: `high`
+- Authority: https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
+
+## Summary
+
+Workflow uses an environment not declared in .furet/environments.toml.
+
+## Why It Matters
+
+Deploying to an undeclared environment name bypasses protection rules, reviewers, and scoped secrets.
+
+## Example
+
+Bad:
+
+```text
+environment: prod-typo
+```
+
+Good:
+
+```text
+# .furet/environments.toml: protected = ["production"]
+environment: production
+```
+
+## Remediation
+
+Align the workflow environment name with .furet/environments.toml.
+
+---
+
+# sec/hardcoded-secret
+
+- Family: `sec`
+- Severity: `issue`
+- Confidence: `high`
+- Authority: https://cwe.mitre.org/data/definitions/798.html
+
+## Summary
+
+Hardcoded credential (API key, password, or token) detected.
+
+## Why It Matters
+
+Committed secrets persist in git history and are harvested within seconds of pushing to public or shared remotes.
+
+## Example
+
+Bad:
+
+```text
+const API_KEY = "sk_live_EXAMPLE_0000000000000000";
+```
+
+Good:
+
+```text
+const API_KEY = process.env.API_KEY;
+```
+
+## Remediation
+
+Move the credential to an environment variable or secrets manager and rotate the exposed value.
+
+---
+
+# parse/fail-open-cast
+
+- Family: `parse`
+- Severity: `suggestion`
+- Confidence: `medium`
+- Authority: https://furet.sh/rules/parse/fail-open-cast
+
+## Summary
+
+Parsing failure silently falls back to a default value.
+
+## Why It Matters
+
+Swallowing parse errors with unwrap_or_default or silent fallbacks hides malformed input and causes silent misconfiguration.
+
+## Example
+
+Bad:
+
+```text
+let limit: u64 = raw.parse().unwrap_or(0);
+```
+
+Good:
+
+```text
+let limit: u64 = raw.parse().context("invalid limit")?;
+```
+
+## Remediation
+
+Handle the parse failure explicitly (propagate, reject, or log) instead of silently defaulting.
+
+---
+
+# parse/unknown-to-permissive
+
+- Family: `parse`
+- Severity: `warning`
+- Confidence: `high`
+- Authority: https://furet.sh/rules/parse/unknown-to-permissive
+
+## Summary
+
+Unknown or unrecognized input maps to an enabled or live state.
+
+## Why It Matters
+
+Fallback arms that map unknown strings/enums to allow, true, or live fail open when schemas drift.
+
+## Example
+
+Bad:
+
+```text
+match mode {
+  "dry" => Mode::DryRun,
+  _ => Mode::Live,
+}
+```
+
+Good:
+
+```text
+match mode {
+  "dry" => Ok(Mode::DryRun),
+  "live" => Ok(Mode::Live),
+  other => Err(anyhow!("unknown mode: {other}")),
+}
+```
+
+## Remediation
+
+Fail closed on unknown variants and return an explicit error.
+
+---
+
+# num/percent-bounds
+
+- Family: `num`
+- Severity: `issue`
+- Confidence: `high`
+- Authority: https://furet.sh/rules/num/percent-bounds
+
+## Summary
+
+Percent, basis-points, or rate value outside valid bounds.
+
+## Why It Matters
+
+Confusing 0.05 (5%) with 5 or 500 bps causes 100x fee, slippage, or rate-limit bugs.
+
+## Example
+
+Bad:
+
+```text
+const MAX_FEE_BPS: u16 = 15_000; // > 10_000 bps (100%)
+```
+
+Good:
+
+```text
+const MAX_FEE_BPS: u16 = 500; // 5.00%
+```
+
+## Remediation
+
+Verify units (percent 0..100, ratio 0.0..1.0, bps 0..10000) and enforce bounds.
+
+---
+
+# num/constant-order-of-magnitude
+
+- Family: `num`
+- Severity: `warning`
+- Confidence: `medium`
+- Authority: https://furet.sh/rules/num/constant-order-of-magnitude
+
+## Summary
+
+Integer literal near wei/decimals context has a suspicious magnitude.
+
+## Why It Matters
+
+Off-by-one-zero errors in 1e6 (USDC) vs 1e18 (wei) constants cause catastrophic accounting errors.
+
+## Example
+
+Bad:
+
+```text
+const ONE_USDC = 1_000_000_000_000_000_000; // 18 decimals instead of 6
+```
+
+Good:
+
+```text
+const ONE_USDC = 1_000_000; // 6 decimals
+```
+
+## Remediation
+
+Check token decimals and use explicit unit constants or checked helpers.

@@ -2,15 +2,17 @@
 
 ## Project overview
 
-<!-- One paragraph: what this repo does, who uses it, primary language/framework. -->
+`clouatre-labs/furet-site` is the website and agent-ready documentation for [furet.sh](https://furet.sh) (`clouatre-labs/furet.sh`, crate `furet-cli`). It builds static HTML + Markdown twins with Astro 7 (`output: 'static'`, `build.format: 'file'`) and serves them via Cloudflare Workers Static Assets (`src/worker.ts`), with `Accept: text/markdown` negotiation, `/llms.txt`, `/llms-full.txt`, `/skill.md`, stateless read-only `POST /mcp`, and feature-detected `document.modelContext` WebMCP.
 
 ## Stack & Commands
 
 ```bash
-# build:  <fill in>
-# test:   <fill in>
-# lint:   actionlint && zizmor --min-severity medium .github/workflows && bunx markdownlint-cli2 '**/*.md' && uvx reuse lint
-# format: <fill in>
+# install: bun install
+# dev:     bun run dev
+# check:   bun run check
+# test:    bun test
+# build:   bun run build
+# lint:    actionlint && zizmor --min-severity medium .github/workflows && bunx markdownlint-cli2 '**/*.md' && uvx reuse lint
 ```
 
 ## Standards
@@ -22,21 +24,16 @@
 - Pin all GitHub Actions and reusable workflows to full commit SHAs; validate with `actionlint` and `zizmor --min-severity medium`.
 - Runner policy: private repos run every job on `oci-arm` only; public repos use `ubuntu-26.04-arm` only.
 - Add new check jobs to `CI Result`'s `needs` in `.github/workflows/ci.yml`.
-- Verify APIs and versions against installed packages or live docs before citing them.
+- Keep `src/data/furet.ts` in sync with `clouatre-labs/furet.sh` (`Cargo.toml`, `src/rules/`, `docs/SPEC.md`).
 
 ## Testing
 
 - One happy path and one edge case per behavior; AAA pattern (Arrange, Act, Assert).
 
-## Labels and Milestones
-
-- Prefer Conventional Commits labels (`feat`, `fix`, `docs`, `chore`, `refactor`, `ci`, `test`, `perf`) plus domain (`dependencies`, `security`) and meta labels (`good first issue`, `help wanted`, `duplicate`, `invalid`, `question`, `wontfix`).
-- Theme-based milestones with due dates; close a milestone with its last issue and move carry-over to the current quarter.
-
 ## Do not
 
 - Add dependencies without justification in the PR description.
-- Implement features or modify files outside the assigned issue scope.
+- Edit generated files in `public/` directly; edit `src/data/furet.ts`, `src/lib/headers.ts`, or `scripts/generate-static.ts` instead.
 
 ## Read before editing
 
