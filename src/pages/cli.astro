@@ -4,6 +4,7 @@
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CLI_COMMANDS, EXIT_CODES, SAMPLE_REPORT_JSON } from '../data/furet.ts';
+import { highlightJson } from '../lib/highlight.ts';
 
 const ciSnippet = `name: Code Review
 on:
@@ -48,26 +49,28 @@ jobs:
   ))}
 
   <h2>Exit Codes</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Code</th>
-        <th>Meaning</th>
-      </tr>
-    </thead>
-    <tbody>
-      {EXIT_CODES.map((e) => (
+  <div class="table-container">
+    <table>
+      <thead>
         <tr>
-          <td class="mono">{e.code}</td>
-          <td>{e.meaning}</td>
+          <th>Code</th>
+          <th>Meaning</th>
         </tr>
-      ))}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {EXIT_CODES.map((e) => (
+          <tr>
+            <td class="mono">{e.code}</td>
+            <td>{e.meaning}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
 
   <h2>GitHub Actions (SARIF)</h2>
   <pre><code>{ciSnippet}</code></pre>
 
   <h2>JSON Envelope (furet.report/v1)</h2>
-  <pre><code>{JSON.stringify(SAMPLE_REPORT_JSON, null, 2)}</code></pre>
+  <pre><code set:html={highlightJson(SAMPLE_REPORT_JSON)} /></pre>
 </BaseLayout>
