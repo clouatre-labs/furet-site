@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RULES, VERSION } from '../src/data/furet.ts';
+import { RULES, SITE_URL, VERSION } from '../src/data/furet.ts';
 
 const PUBLIC_DIR = join(import.meta.dir, '..', 'public');
 
@@ -39,8 +39,21 @@ describe('Generated machine surfaces drift check', () => {
 
     const llms = readFileSync(join(PUBLIC_DIR, 'llms.txt'), 'utf8');
     expect(llms).toContain(`v${VERSION}`);
+    expect(llms).toContain(`${SITE_URL}/openapi.json`);
+    expect(llms).toContain(`${SITE_URL}/.well-known/agent-card.json`);
     const sitemap = readFileSync(join(PUBLIC_DIR, 'sitemap.xml'), 'utf8');
     expect(sitemap).toContain('https://furet.sh/rules/hygiene/oversize-file');
+  });
+
+  it('commits og.png and favicon.png as non-trivial PNG assets', () => {
+    for (const rel of ['og.png', 'favicon.png']) {
+      const full = join(PUBLIC_DIR, rel);
+      expect(existsSync(full)).toBe(true);
+      const bytes = readFileSync(full);
+      expect(bytes.length).toBeGreaterThan(200);
+      // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
+      expect(Array.from(bytes.subarray(0, 8))).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    }
   });
 
   it('generates a non-empty .md twin for every registered rule', () => {
