@@ -1,0 +1,20 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/server-card/2026-07-28.json",
+  "name": "furet.sh",
+  "title": "furet.sh Documentation & Rules MCP",
+  "description": "Read-only stateless MCP server exposing furet.sh Layer 0 rules, CLI reference, policy guide, and furet.report/v1 schema.",
+  "version": "0.3.1",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://furet.sh/mcp",
+    "stateless": true
+  },
+  "capabilities": {
+    "tools": true
+  },
+  "tools": [
+    "list_rules",
+    "get_rule",
+    "get_doc"
+  ]
+}

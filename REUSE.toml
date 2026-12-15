@@ -3,6 +3,7 @@ version = 1
 [[annotations]]
 path = [
   "docs/**",
+  "public/**",
   ".github/**",
   "*.md",
   "*.toml",
@@ -10,6 +11,7 @@ path = [
   "*.jsonc",
   "*.yml",
   "*.yaml",
+  "*.lock",
   ".gitignore",
   ".editorconfig",
   ".commitlintrc.yml",

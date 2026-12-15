@@ -1,0 +1,25 @@
+name = "furet-site"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+upload_source_maps = true
+
+routes = [
+  { pattern = "furet.sh", custom_domain = true },
+  { pattern = "www.furet.sh", custom_domain = true },
+]
+
+[observability]
+enabled = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = [
+  "/",
+  "/rules",
+  "/rules/*",
+  "/policy",
+  "/cli",
+  "/mcp",
+  "/.well-known/*",
+]

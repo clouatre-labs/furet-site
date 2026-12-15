@@ -1,0 +1,54 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { FAMILY_DESCRIPTIONS, RULES, type RuleFamily } from '../../data/furet.ts';
+
+const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
+---
+
+<BaseLayout
+  title="Rules — furet.sh"
+  description="All 11 deterministic Layer 0 rules in furet.sh across hygiene, workflows, security, parsing, and numeric families."
+  markdownPath="/rules.md"
+  canonicalPath="/rules"
+>
+  <h1>Layer 0 Rules</h1>
+  <p class="lead">
+    Every rule runs offline with zero API keys and is verified against positive, negative, and near-miss fixtures in CI.
+  </p>
+
+  {families.map((fam) => {
+    const info = FAMILY_DESCRIPTIONS[fam];
+    const famRules = RULES.filter((r) => r.family === fam);
+    return (
+      <section id={fam}>
+        <h2>{fam}/ — {info.title}</h2>
+        <p class="muted">{info.description}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Rule ID</th>
+              <th>Severity</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {famRules.map((rule) => (
+              <tr>
+                <td class="mono">
+                  <a href={`/rules/${rule.family}/${rule.slug}`}>{rule.id}</a>
+                </td>
+                <td>
+                  <span class={`sev sev-${rule.severity}`}>{rule.severity}</span>
+                </td>
+                <td>{rule.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    );
+  })}
+</BaseLayout>

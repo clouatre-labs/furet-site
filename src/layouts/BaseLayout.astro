@@ -1,0 +1,96 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '../styles/global.css';
+import { REPO_URL, SITE_URL, VERSION } from '../data/furet.ts';
+
+interface Props {
+  title: string;
+  description: string;
+  markdownPath: string;
+  canonicalPath?: string;
+}
+
+const { title, description, markdownPath, canonicalPath = Astro.url.pathname } = Astro.props;
+const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
+const markdownUrl = new URL(markdownPath, SITE_URL).toString();
+const currentPath = Astro.url.pathname;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'furet.sh',
+      url: SITE_URL,
+      description: 'Local-first deterministic code review CLI.',
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'furet',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'macOS, Linux',
+      softwareVersion: VERSION,
+      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      codeRepository: REPO_URL,
+      url: SITE_URL,
+      description:
+        'Local-first deterministic code review CLI in Rust with 11 keyless Layer 0 rules and optional Clef 2 decision triage.',
+    },
+  ],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="text/markdown" href={markdownUrl} />
+    <link rel="alternate" type="application/rss+xml" title="furet.sh Releases" href="/rss.xml" />
+    <link rel="describedby" href="/llms.txt" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href="/">furet<span>.sh</span></a>
+        <nav class="nav" aria-label="Primary">
+          <a href="/rules" aria-current={currentPath.startsWith('/rules') ? 'page' : undefined}>rules</a>
+          <a href="/policy" aria-current={currentPath === '/policy' ? 'page' : undefined}>policy</a>
+          <a href="/cli" aria-current={currentPath === '/cli' ? 'page' : undefined}>cli</a>
+          <a href="/llms.txt">llms.txt</a>
+          <a href={REPO_URL} rel="noopener noreferrer">github</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div>
+          Apache-2.0 &middot; clouatre-labs &middot; Custom rules &amp; CI hardening:
+          <a href={`${REPO_URL}/discussions`}>discussions</a>
+        </div>
+        <div class="footer-links">
+          <a href="/skill.md">skill.md</a>
+          <a href="/.well-known/mcp.json">mcp.json</a>
+          <a href="/rss.xml">rss.xml</a>
+          <a href="/.well-known/security.txt">security.txt</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../scripts/client.ts"></script>
+  </body>
+</html>

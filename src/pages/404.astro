@@ -1,0 +1,20 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="404 — furet.sh"
+  description="Page not found."
+  markdownPath="/index.md"
+  canonicalPath="/"
+>
+  <h1 class="mono">404: not found</h1>
+  <p class="lead">The requested path does not exist on furet.sh.</p>
+  <p class="mono">
+    <a href="/">/</a> &middot; <a href="/rules">/rules</a> &middot; <a href="/policy">/policy</a> &middot;{' '}
+    <a href="/cli">/cli</a> &middot; <a href="/llms.txt">/llms.txt</a>
+  </p>
+</BaseLayout>

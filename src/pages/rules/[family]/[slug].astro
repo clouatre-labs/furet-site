@@ -1,0 +1,63 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { RULES, type RuleSpec } from '../../../data/furet.ts';
+
+export function getStaticPaths() {
+  return RULES.map((rule) => ({
+    params: { family: rule.family, slug: rule.slug },
+    props: { rule },
+  }));
+}
+
+interface Props {
+  rule: RuleSpec;
+}
+
+const { rule } = Astro.props;
+const routePath = `/rules/${rule.family}/${rule.slug}`;
+---
+
+<BaseLayout
+  title={`${rule.id} — furet.sh`}
+  description={rule.summary}
+  markdownPath={`${routePath}.md`}
+  canonicalPath={routePath}
+>
+  <p class="mono muted"><a href="/rules">&larr; All rules</a> / {rule.family}</p>
+  <h1 class="mono">{rule.id}</h1>
+
+  <div class="badges">
+    <span class={`sev sev-${rule.severity}`}>{rule.severity}</span>
+    <span class="badge">confidence: {rule.confidence}</span>
+    <span class="badge">family: {rule.family}</span>
+  </div>
+
+  <p class="lead">{rule.summary}</p>
+
+  <h2>Why It Matters</h2>
+  <p>{rule.why}</p>
+
+  <h2>Example</h2>
+  <div class="split">
+    <div>
+      <div class="panel-label">Triggers {rule.id}</div>
+      <pre><code>{rule.badExample}</code></pre>
+    </div>
+    <div>
+      <div class="panel-label">Recommended fix</div>
+      <pre><code>{rule.goodExample}</code></pre>
+    </div>
+  </div>
+
+  <h2>Remediation</h2>
+  <p>{rule.remediation}</p>
+
+  {rule.externalAuthority && (
+    <p class="mono">
+      Authority: <a href={rule.externalAuthority} rel="noopener noreferrer">{rule.externalAuthority}</a>
+    </p>
+  )}
+</BaseLayout>

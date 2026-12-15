@@ -1,0 +1,17 @@
+{
+  "schema_version": "0.1",
+  "name": "furet.sh",
+  "registration": "document.modelContext.registerTool",
+  "tools": [
+    {
+      "name": "lookup_rule",
+      "description": "Look up a furet.sh Layer 0 rule by ID or family.",
+      "readOnlyHint": true
+    },
+    {
+      "name": "generate_ci_snippet",
+      "description": "Generate a GitHub Actions workflow snippet running furet review or scan.",
+      "readOnlyHint": true
+    }
+  ]
+}

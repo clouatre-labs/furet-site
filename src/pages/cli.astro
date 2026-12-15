@@ -1,0 +1,73 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CLI_COMMANDS, EXIT_CODES, SAMPLE_REPORT_JSON } from '../data/furet.ts';
+
+const ciSnippet = `name: Code Review
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  furet:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: cargo install furet-cli --locked
+      - run: furet review --base origin/\${{ github.base_ref }} --fail-on issue --no-model --output sarif > furet.sarif`;
+---
+
+<BaseLayout
+  title="CLI & Schema — furet.sh"
+  description="furet CLI subcommands, exit codes, furet.report/v1 JSON contract, and GitHub Actions SARIF integration."
+  markdownPath="/cli.md"
+  canonicalPath="/cli"
+>
+  <h1>CLI &amp; Report Contract</h1>
+  <p class="lead">
+    Single Rust binary (<code>furet</code> from crate <code>furet-cli</code>) with text, JSON, and SARIF 2.1.0 outputs.
+  </p>
+
+  <h2>Subcommands</h2>
+  {CLI_COMMANDS.map((cmd) => (
+    <div>
+      <h3 class="mono">{cmd.command}</h3>
+      <p>{cmd.description}</p>
+      {cmd.flags.length > 0 && (
+        <p class="mono muted">Flags: {cmd.flags.join('  ')}</p>
+      )}
+    </div>
+  ))}
+
+  <h2>Exit Codes</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      {EXIT_CODES.map((e) => (
+        <tr>
+          <td class="mono">{e.code}</td>
+          <td>{e.meaning}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>GitHub Actions (SARIF)</h2>
+  <pre><code>{ciSnippet}</code></pre>
+
+  <h2>JSON Envelope (furet.report/v1)</h2>
+  <pre><code>{JSON.stringify(SAMPLE_REPORT_JSON, null, 2)}</code></pre>
+</BaseLayout>
