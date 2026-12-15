@@ -4,7 +4,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Link: </llms.txt>; rel="describedby", </sitemap.xml>; rel="sitemap", </skill.md>; rel="agent-skills", </.well-known/mcp.json>; rel="mcp", </.well-known/webmcp.json>; rel="webmcp", </rss.xml>; rel="alternate"; type="application/rss+xml"
+  Link: </llms.txt>; rel="describedby", </sitemap.xml>; rel="sitemap", </skill.md>; rel="agent-skills", </.well-known/mcp.json>; rel="mcp", </.well-known/webmcp.json>; rel="webmcp", </rss.xml>; rel="alternate"; type="application/rss+xml", </agents.txt>; rel="agents", </.well-known/agent-card.json>; rel="agent-card", </openapi.json>; rel="service-desc"
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8
@@ -15,6 +15,9 @@
 /*.md
   Content-Type: text/markdown; charset=utf-8
   Vary: Accept
+
+/.well-known/x402
+  Content-Type: application/json; charset=utf-8
 
 /rules/*.md
   Content-Type: text/markdown; charset=utf-8

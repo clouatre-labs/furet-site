@@ -1,0 +1,15 @@
+{
+  "x402Version": 2,
+  "kind": "resource-server",
+  "name": "furet.sh",
+  "description": "Free machine-readable discovery surfaces for coding agents. This origin has no paid endpoints; all listed resources are free to fetch.",
+  "updated": "2026-12-14T00:00:00Z",
+  "resources": [
+    "https://furet.sh/llms.txt",
+    "https://furet.sh/skill.md",
+    "https://furet.sh/.well-known/mcp.json",
+    "https://furet.sh/.well-known/agent-card.json",
+    "https://furet.sh/openapi.json",
+    "https://furet.sh/rss.xml"
+  ]
+}

@@ -20,11 +20,22 @@ describe('Generated machine surfaces drift check', () => {
       '.well-known/mcp.json',
       '.well-known/webmcp.json',
       '.well-known/security.txt',
+      'agents.txt',
+      '.well-known/agent-card.json',
+      '.well-known/x402',
+      'openapi.json',
     ]) {
       const full = join(PUBLIC_DIR, rel);
       expect(existsSync(full)).toBe(true);
       expect(readFileSync(full, 'utf8').length).toBeGreaterThan(20);
     }
+
+    for (const rel of ['openapi.json', '.well-known/agent-card.json']) {
+      const parsed = JSON.parse(readFileSync(join(PUBLIC_DIR, rel), 'utf8'));
+      expect(typeof parsed).toBe('object');
+    }
+    const x402 = readFileSync(join(PUBLIC_DIR, '.well-known/x402'), 'utf8');
+    expect(JSON.parse(x402).x402Version).toBe(2);
 
     const llms = readFileSync(join(PUBLIC_DIR, 'llms.txt'), 'utf8');
     expect(llms).toContain(`v${VERSION}`);

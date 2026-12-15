@@ -22,6 +22,9 @@ export const LINK_HEADER = [
   '</.well-known/mcp.json>; rel="mcp"',
   '</.well-known/webmcp.json>; rel="webmcp"',
   '</rss.xml>; rel="alternate"; type="application/rss+xml"',
+  '</agents.txt>; rel="agents"',
+  '</.well-known/agent-card.json>; rel="agent-card"',
+  '</openapi.json>; rel="service-desc"',
 ].join(', ');
 
 export const SECURITY_HEADERS: Record<string, string> = {
@@ -57,6 +60,9 @@ export function renderCloudflareHeadersFile(): string {
   lines.push('/*.md');
   lines.push('  Content-Type: text/markdown; charset=utf-8');
   lines.push('  Vary: Accept');
+  lines.push('');
+  lines.push('/.well-known/x402');
+  lines.push('  Content-Type: application/json; charset=utf-8');
   lines.push('');
   lines.push('/rules/*.md');
   lines.push('  Content-Type: text/markdown; charset=utf-8');

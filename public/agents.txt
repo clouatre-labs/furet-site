@@ -1,0 +1,24 @@
+furet.sh agent notes (see https://agentskills.io and the site skill at /skill.md)
+
+Site: furet.sh -- local-first deterministic code review CLI in Rust. This site
+publishes the rule corpus, policy guide, CLI reference, and machine-readable
+discovery surfaces for coding agents.
+
+Allowed agent actions:
+- Read and fetch any public page or static asset.
+- Fetch machine-readable discovery surfaces: llms.txt, llms-full.txt,
+  skill.md, sitemap.xml, rss.xml, /openapi.json,
+  /.well-known/agent-card.json, /.well-known/mcp.json,
+  /.well-known/x402.
+- Call POST /mcp (MCP Streamable HTTP, stateless) with tools list_rules,
+  get_rule, get_doc.
+
+Rate limits:
+- Public read surfaces: standard CDN caching applies; crawl politely.
+- POST /mcp is stateless and free; no paid endpoints exist on this origin.
+
+Notes:
+- /skill.md is the canonical Agent Skill file for the site.
+- /.well-known/mcp.json is the MCP server card (SEP-2127 discovery).
+- This file is descriptive only. There are no allow/deny crawl directives
+  here; see robots.txt for crawler policy.
