@@ -43,6 +43,8 @@ html,
 body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--sans);
@@ -68,6 +70,7 @@ pre,
 }
 
 .wrap {
+  width: 100%;
   max-width: 860px;
   margin: 0 auto;
   padding: 0 20px;
@@ -222,7 +225,7 @@ p {
 
 .copy-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 12px;
   margin: 18px 0;
 }
@@ -232,6 +235,7 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
   padding: 10px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -241,8 +245,19 @@ p {
 }
 
 .copy-bar code {
+  min-width: 0;
   overflow-x: auto;
   white-space: nowrap;
+}
+
+.copy-bar-wrap {
+  flex-wrap: wrap;
+}
+
+.copy-bar-wrap code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex: 1 1 240px;
 }
 
 .copy-btn {
@@ -262,6 +277,7 @@ p {
 }
 
 pre {
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -274,12 +290,13 @@ pre {
 
 .pipeline {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px;
   margin: 16px 0 24px;
 }
 
 .stage {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -307,8 +324,21 @@ pre {
 
 .split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 14px;
+}
+
+.split > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.split pre {
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
 }
 
 .panel-label {
@@ -338,6 +368,21 @@ th {
   font-size: 12px;
   color: var(--muted);
   font-weight: 600;
+}
+
+.rules-table {
+  table-layout: fixed;
+}
+
+.rules-table th:first-child,
+.rules-table td:first-child {
+  width: 34%;
+  overflow-wrap: anywhere;
+}
+
+.rules-table th:nth-child(2),
+.rules-table td:nth-child(2) {
+  width: 17%;
 }
 
 .surface-list {
@@ -377,4 +422,27 @@ th {
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .pipeline,
+  .copy-grid,
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .copy-bar {
+    flex-wrap: wrap;
+  }
+
+  .copy-bar code {
+    flex: 1 1 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
 }
