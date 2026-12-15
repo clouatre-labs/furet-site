@@ -169,6 +169,8 @@ async function serveSearch(request: Request, env: Env): Promise<Response> {
   const headers = new Headers();
   headers.set('Content-Type', 'text/markdown; charset=utf-8');
   headers.set('Vary', 'Accept');
+  headers.set('Accept-Query', 'q');
+  headers.set('Link', '</.well-known/search>; rel="self"');
   cacheHeaders(headers);
   return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
 }
