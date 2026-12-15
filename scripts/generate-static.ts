@@ -45,6 +45,8 @@ function buildLlmsTxt(): string {
     `- [MCP Endpoint](${SITE_URL}/mcp): Stateless Streamable HTTP MCP (list_rules, get_rule, get_doc).`,
     `- [MCP Server Card](${SITE_URL}/.well-known/mcp.json): SEP-2127 discovery metadata.`,
     `- [WebMCP Manifest](${SITE_URL}/.well-known/webmcp.json): Browser document.modelContext tool descriptors.`,
+    `- [OpenAPI Spec](${SITE_URL}/openapi.json): Machine-readable API surface for programmatic agents.`,
+    `- [A2A Agent Card](${SITE_URL}/.well-known/agent-card.json): Agent2Agent peer discovery card.`,
     '',
     '## Layer 0 Rules',
     '',
