@@ -24,13 +24,28 @@ describe('Generated machine surfaces drift check', () => {
       '.well-known/agent-card.json',
       '.well-known/x402',
       'openapi.json',
+      '.well-known/api-catalog',
+      '.well-known/oauth-authorization-server',
+      '.well-known/oauth-protected-resource',
+      '.well-known/agent-auth.json',
+      '.well-known/agent-skills/index.json',
+      '.well-known/ard.json',
     ]) {
       const full = join(PUBLIC_DIR, rel);
       expect(existsSync(full)).toBe(true);
       expect(readFileSync(full, 'utf8').length).toBeGreaterThan(20);
     }
 
-    for (const rel of ['openapi.json', '.well-known/agent-card.json']) {
+    for (const rel of [
+      'openapi.json',
+      '.well-known/agent-card.json',
+      '.well-known/api-catalog',
+      '.well-known/oauth-authorization-server',
+      '.well-known/oauth-protected-resource',
+      '.well-known/agent-auth.json',
+      '.well-known/agent-skills/index.json',
+      '.well-known/ard.json',
+    ]) {
       const parsed = JSON.parse(readFileSync(join(PUBLIC_DIR, rel), 'utf8'));
       expect(typeof parsed).toBe('object');
     }

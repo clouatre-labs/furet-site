@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -310,14 +311,216 @@ export function buildOpenApiJson(): string {
   );
 }
 
+function jsonDoc(obj: unknown): string {
+  return JSON.stringify(obj, null, 2) + '\n';
+}
+
+export function buildApiCatalog(): string {
+  return jsonDoc({
+    linkset: [
+      {
+        anchor: SITE_URL,
+        describedby: [
+          { href: `${SITE_URL}/llms.txt`, type: 'text/plain', title: 'LLM-optimized site index' },
+          { href: `${SITE_URL}/llms-full.txt`, type: 'text/plain', title: 'LLM full content feed' },
+          { href: `${SITE_URL}/skill.md`, type: 'text/markdown', title: 'Agent skill' },
+          { href: `${SITE_URL}/openapi.json`, type: 'application/json', title: 'OpenAPI spec' },
+          { href: `${SITE_URL}/.well-known/mcp.json`, type: 'application/json', title: 'MCP server card' },
+          { href: `${SITE_URL}/.well-known/agent-card.json`, type: 'application/json', title: 'A2A agent card' },
+          { href: `${SITE_URL}/rss.xml`, type: 'application/rss+xml', title: 'Release feed' },
+        ],
+      },
+    ],
+  });
+}
+
+export function buildOauthAuthServer(): string {
+  return jsonDoc({
+    issuer: SITE_URL,
+    response_types_supported: [],
+    events_supported: [],
+    agent_auth: {
+      skill: `${SITE_URL}/auth.md`,
+      register_uri: `${SITE_URL}/.well-known/agent-auth.json`,
+      claim_uri: `${SITE_URL}/.well-known/agent-auth.json`,
+      identity_types_supported: ['anonymous'],
+      anonymous: {
+        credential_types_supported: ['none'],
+        claim_uri: `${SITE_URL}/.well-known/agent-auth.json`,
+      },
+    },
+  });
+}
+
+export function buildOauthProtectedResource(): string {
+  return jsonDoc({
+    resource: SITE_URL,
+    resource_name: 'furet.sh',
+    authorization_servers: [SITE_URL],
+    scopes_supported: ['public'],
+    bearer_methods_supported: ['header'],
+  });
+}
+
+export function buildAgentAuthJson(): string {
+  return jsonDoc({
+    registration_required: false,
+    identity_types_supported: ['anonymous'],
+    anonymous: {
+      credential_types_supported: ['none'],
+      instructions:
+        'No token, session, or cookie is issued. Send an ordinary unauthenticated request to any furet.sh surface; there are no paid endpoints on this origin.',
+    },
+    claim: {
+      description: 'This site is fully public and anonymous. There is no account to claim.',
+      uri: `${SITE_URL}/.well-known/agent-auth.json`,
+    },
+    auth_md: `${SITE_URL}/auth.md`,
+  });
+}
+
+export function buildAgentSkillsIndex(skillMd: string): string {
+  const digest = createHash('sha256').update(skillMd, 'utf8').digest('hex');
+  return jsonDoc({
+    $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
+    skills: [
+      {
+        name: 'furet_sh',
+        type: 'skill-md',
+        description:
+          'Self-repair workflow for coding agents using furet.sh deterministic Layer 0 rules: fetch rule docs, fix violations, and re-review locally.',
+        url: '/skill.md',
+        digest: `sha256:${digest}`,
+      },
+    ],
+  });
+}
+
+export function buildArdJson(): string {
+  return jsonDoc({
+    specVersion: '0.91',
+    host: {
+      displayName: 'furet.sh',
+      identifier: 'did:web:furet.sh',
+    },
+    entries: [
+      {
+        identifier: 'urn:air:furet.sh:mcp-server-card',
+        displayName: 'MCP server card',
+        type: 'application/json',
+        url: `${SITE_URL}/.well-known/mcp.json`,
+        description: 'MCP server card describing the /mcp Streamable HTTP transport and the list_rules, get_rule, and get_doc tools',
+        representativeQueries: [
+          'What tools does furet.sh expose via MCP?',
+          'How do I connect to the furet.sh MCP transport?',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:llms-txt',
+        displayName: 'llms.txt site index',
+        type: 'text/plain',
+        url: `${SITE_URL}/llms.txt`,
+        description: `Machine-readable index of furet.sh surfaces and all ${RULES.length} Layer 0 deterministic rules`,
+        representativeQueries: [
+          'Give me a machine-readable index of furet.sh',
+          'What does furet.sh offer to coding agents?',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:llms-full-txt',
+        displayName: 'llms-full.txt full content feed',
+        type: 'text/plain',
+        url: `${SITE_URL}/llms-full.txt`,
+        description: 'Full furet.sh documentation corpus as plain text for LLM ingestion',
+        representativeQueries: [
+          'Return the full furet.sh documentation as plain text',
+          'Explain the furet Layer 0 to Layer 1 review pipeline',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:skill-md',
+        displayName: 'skill.md agent skill',
+        type: 'text/markdown',
+        url: `${SITE_URL}/skill.md`,
+        description: 'Agent skill description with frontmatter for the furet self-repair workflow',
+        representativeQueries: [
+          'How should a coding agent repair furet rule violations?',
+          'What is the furet.sh agent skill workflow?',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:rules-reference',
+        displayName: 'Rules reference',
+        type: 'text/markdown',
+        url: `${SITE_URL}/rules.md`,
+        description: `All ${RULES.length} Layer 0 deterministic rules across hygiene, wf, sec, parse, and num families`,
+        representativeQueries: [
+          'List every furet Layer 0 rule with its severity',
+          'What does the furet wf/pull-request-target rule check?',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:policy-guide',
+        displayName: 'Policy & Layer 1 guide',
+        type: 'text/markdown',
+        url: `${SITE_URL}/policy.md`,
+        description: 'furet.toml gating configuration, risk_area precedence, and optional BYOK Clef 2 decision triage',
+        representativeQueries: [
+          'How do I configure furet.toml policy gating?',
+          'When does furet escalate to Clef 2 triage?',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:cli-reference',
+        displayName: 'CLI & report schema',
+        type: 'text/markdown',
+        url: `${SITE_URL}/cli.md`,
+        description: 'furet subcommands, exit codes (0/1/2), furet.report/v1 JSON schema, and SARIF output',
+        representativeQueries: [
+          'What exit codes does the furet CLI return?',
+          'Show me the furet.report/v1 JSON schema',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:agent-card',
+        displayName: 'A2A agent card',
+        type: 'application/json',
+        url: `${SITE_URL}/.well-known/agent-card.json`,
+        description: 'Agent2Agent peer discovery card describing the furet.sh machine surfaces',
+        representativeQueries: [
+          'What interfaces does the furet.sh agent card declare?',
+          'Is furet.sh reachable over A2A JSON-RPC?',
+        ],
+      },
+      {
+        identifier: 'urn:air:furet.sh:auth-md',
+        displayName: 'auth.md access policy',
+        type: 'text/markdown',
+        url: `${SITE_URL}/auth.md`,
+        description: 'Authentication policy: all furet.sh surfaces are public and require no credentials',
+        representativeQueries: [
+          'Does furet.sh require authentication or registration?',
+          'What identity types does furet.sh support?',
+        ],
+      },
+    ],
+  });
+}
+
 function buildRedirects(): string {
-  return ['/atom.xml /rss.xml 308', '/feed.xml /rss.xml 308', ''].join('\n');
+  return [
+    '/atom.xml /rss.xml 308',
+    '/feed.xml /rss.xml 308',
+    '/.well-known/ai-catalog.json /.well-known/ard.json 301',
+    '',
+  ].join('\n');
 }
 
 async function main(): Promise<void> {
+  const skillMd = renderSkillMarkdown();
   await emit('llms.txt', buildLlmsTxt());
   await emit('llms-full.txt', buildLlmsFullTxt());
-  await emit('skill.md', renderSkillMarkdown());
+  await emit('skill.md', skillMd);
   await emit('index.md', renderOverviewMarkdown());
   await emit('rules.md', renderRulesIndexMarkdown());
   await emit('policy.md', renderPolicyMarkdown());
@@ -337,6 +540,12 @@ async function main(): Promise<void> {
   await emit('.well-known/agent-card.json', buildAgentCard());
   await emit('.well-known/x402', buildX402Manifest());
   await emit('openapi.json', buildOpenApiJson());
+  await emit('.well-known/api-catalog', buildApiCatalog());
+  await emit('.well-known/oauth-authorization-server', buildOauthAuthServer());
+  await emit('.well-known/oauth-protected-resource', buildOauthProtectedResource());
+  await emit('.well-known/agent-auth.json', buildAgentAuthJson());
+  await emit('.well-known/agent-skills/index.json', buildAgentSkillsIndex(skillMd));
+  await emit('.well-known/ard.json', buildArdJson());
 }
 
 await main();

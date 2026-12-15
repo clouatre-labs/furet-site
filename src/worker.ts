@@ -28,6 +28,42 @@ const ROOT_MANIFEST = {
   },
 };
 
+const SEARCH_DOC = `# Search for Agents
+
+\`https://furet.sh/.well-known/search\` describes how to search furet.sh content. There is no
+query API; all surfaces are public Markdown and JSON documents an agent can fetch and index
+locally.
+
+## Usage
+
+1. Fetch the machine-readable site index:
+
+\`\`\`sh
+curl https://furet.sh/llms.txt
+\`\`\`
+
+2. Fetch the agent skill for the self-repair workflow:
+
+\`\`\`sh
+curl https://furet.sh/skill.md
+\`\`\`
+
+3. Fetch any page as Markdown with a content-negotiated GET:
+
+\`\`\`sh
+curl -H 'Accept: text/markdown' https://furet.sh/
+\`\`\`
+
+The index at \`/llms.txt\` links every rule document (\`/rules/<family>/<slug>.md\`), the policy
+and CLI guides, and the machine endpoints (\`/llms-full.txt\`, \`/.well-known/mcp.json\`,
+\`/.well-known/agent-card.json\`, \`/openapi.json\`, \`/rss.xml\`, \`/sitemap.xml\`,
+\`/agents.txt\`). Fetch \`/llms-full.txt\` for the entire corpus in one request.
+`;
+
+function isReadRequest(method: string): boolean {
+  return method === 'GET' || method === 'HEAD';
+}
+
 function cacheHeaders(headers: Headers): void {
   headers.set('Cache-Control', 'public, max-age=3600');
   applyStandardHeaders(headers);
@@ -50,6 +86,14 @@ async function serveMarkdownTwin(
     status: mdResp.status,
     headers,
   });
+}
+
+function serveSearchDoc(method: string): Response {
+  const headers = new Headers();
+  headers.set('Content-Type', 'text/markdown; charset=utf-8');
+  headers.set('Vary', 'Accept');
+  cacheHeaders(headers);
+  return new Response(method === 'HEAD' ? null : SEARCH_DOC, { status: 200, headers });
 }
 
 function serveRootJson(method: string): Response {
@@ -84,7 +128,11 @@ export default {
       return handleMcp(request);
     }
 
-    const isRead = request.method === 'GET' || request.method === 'HEAD';
+    if (url.pathname === '/.well-known/search' && isReadRequest(request.method)) {
+      return serveSearchDoc(request.method);
+    }
+
+    const isRead = isReadRequest(request.method);
     const accept = request.headers.get('Accept');
 
     const mdTwin = isRead ? resolveMarkdownTwin(url.pathname) : null;

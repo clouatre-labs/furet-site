@@ -25,6 +25,10 @@ export const LINK_HEADER = [
   '</agents.txt>; rel="agents"',
   '</.well-known/agent-card.json>; rel="agent-card"',
   '</openapi.json>; rel="service-desc"',
+  '</.well-known/api-catalog>; rel="api-catalog"',
+  '</.well-known/agent-skills/index.json>; rel="agent-skills"',
+  '</.well-known/ard.json>; rel="ard"',
+  '</.well-known/search?q={query}>; rel="search"',
 ].join(', ');
 
 export const SECURITY_HEADERS: Record<string, string> = {
@@ -63,6 +67,15 @@ export function renderCloudflareHeadersFile(): string {
   lines.push('');
   lines.push('/.well-known/x402');
   lines.push('  Content-Type: application/json; charset=utf-8');
+  lines.push('');
+  lines.push('/.well-known/api-catalog');
+  lines.push('  Content-Type: application/linkset+json');
+  lines.push('');
+  lines.push('/.well-known/oauth-authorization-server');
+  lines.push('  Content-Type: application/json');
+  lines.push('');
+  lines.push('/.well-known/oauth-protected-resource');
+  lines.push('  Content-Type: application/json');
   lines.push('');
   lines.push('/rules/*.md');
   lines.push('  Content-Type: text/markdown; charset=utf-8');
