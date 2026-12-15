@@ -125,6 +125,7 @@ describe('isitagentready Level 5 artifacts', () => {
     // Assert
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    expect(res.headers.get('Accept-Query')).toBe('q');
     const body = await res.text();
     expect(body).toContain('# Search for Agents');
     expect(body).toContain('https://furet.sh/llms.txt');
