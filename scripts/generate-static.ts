@@ -156,6 +156,158 @@ function buildSecurityTxt(): string {
   ].join('\n');
 }
 
+export function buildAgentsTxt(): string {
+  return [
+    'furet.sh agent notes (see https://agentskills.io and the site skill at /skill.md)',
+    '',
+    'Site: furet.sh -- local-first deterministic code review CLI in Rust. This site',
+    'publishes the rule corpus, policy guide, CLI reference, and machine-readable',
+    'discovery surfaces for coding agents.',
+    '',
+    'Allowed agent actions:',
+    '- Read and fetch any public page or static asset.',
+    '- Fetch machine-readable discovery surfaces: llms.txt, llms-full.txt,',
+    '  skill.md, sitemap.xml, rss.xml, /openapi.json,',
+    '  /.well-known/agent-card.json, /.well-known/mcp.json,',
+    '  /.well-known/x402.',
+    '- Call POST /mcp (MCP Streamable HTTP, stateless) with tools list_rules,',
+    '  get_rule, get_doc.',
+    '',
+    'Rate limits:',
+    '- Public read surfaces: standard CDN caching applies; crawl politely.',
+    '- POST /mcp is stateless and free; no paid endpoints exist on this origin.',
+    '',
+    'Notes:',
+    '- /skill.md is the canonical Agent Skill file for the site.',
+    '- /.well-known/mcp.json is the MCP server card (SEP-2127 discovery).',
+    '- This file is descriptive only. There are no allow/deny crawl directives',
+    '  here; see robots.txt for crawler policy.',
+    '',
+  ].join('\n');
+}
+
+export function buildAgentCard(): string {
+  return (
+    JSON.stringify(
+      {
+        name: 'furet.sh',
+        description:
+          'furet.sh machine surfaces for coding agents: deterministic Layer 0 rules corpus, policy guide, CLI reference, and a read-only MCP server. The only supported transport is MCP Streamable HTTP at POST /mcp (stateless); there is no A2A JSON-RPC endpoint.',
+        url: SITE_URL,
+        version: VERSION,
+        provider: {
+          organization: 'clouatre-labs',
+          url: 'https://github.com/clouatre-labs/furet.sh',
+        },
+        capabilities: {
+          streaming: false,
+          pushNotifications: false,
+        },
+        defaultInputModes: ['text/plain'],
+        defaultOutputModes: ['text/markdown', 'application/json'],
+        supportedInterfaces: [
+          {
+            url: `${SITE_URL}/mcp`,
+            protocolBinding: 'JSONRPC',
+            protocolVersion: '1.0',
+          },
+        ],
+        skills: [
+          {
+            id: 'lookup-rule',
+            name: 'lookup-rule',
+            description:
+              'Look up a furet.sh Layer 0 rule by ID or family via MCP Streamable HTTP (tools list_rules, get_rule, get_doc at POST /mcp). This is MCP transport, not A2A JSON-RPC.',
+            tags: ['rules', 'discovery', 'mcp'],
+          },
+        ],
+      },
+      null,
+      2,
+    ) + '\n'
+  );
+}
+
+export function buildX402Manifest(): string {
+  return (
+    JSON.stringify(
+      {
+        x402Version: 2,
+        kind: 'resource-server',
+        name: 'furet.sh',
+        description:
+          'Free machine-readable discovery surfaces for coding agents. This origin has no paid endpoints; all listed resources are free to fetch.',
+        updated: '2026-12-14T00:00:00Z',
+        resources: [
+          `${SITE_URL}/llms.txt`,
+          `${SITE_URL}/skill.md`,
+          `${SITE_URL}/.well-known/mcp.json`,
+          `${SITE_URL}/.well-known/agent-card.json`,
+          `${SITE_URL}/openapi.json`,
+          `${SITE_URL}/rss.xml`,
+        ],
+      },
+      null,
+      2,
+    ) + '\n'
+  );
+}
+
+export function buildOpenApiJson(): string {
+  const freeGet = {
+    get: {
+      responses: {
+        '200': { description: 'OK' },
+      },
+    },
+  };
+  return (
+    JSON.stringify(
+      {
+        openapi: '3.1.0',
+        info: {
+          title: 'furet.sh',
+          version: VERSION,
+          description:
+            'Free machine-readable surfaces of furet.sh. POST /mcp is a stateless MCP Streamable HTTP endpoint.',
+        },
+        servers: [{ url: SITE_URL }],
+        'x-payment-info': {
+          protocols: [{ x402: {} }],
+          price: { mode: 'fixed', currency: 'USD', amount: '0' },
+        },
+        paths: {
+          '/': freeGet,
+          '/llms.txt': freeGet,
+          '/openapi.json': freeGet,
+          '/rss.xml': freeGet,
+          '/skill.md': freeGet,
+          '/.well-known/mcp.json': freeGet,
+          '/mcp': {
+            post: {
+              requestBody: {
+                content: {
+                  'application/json': {
+                    schema: {
+                      type: 'object',
+                      additionalProperties: true,
+                    },
+                  },
+                },
+              },
+              responses: {
+                '200': { description: 'OK' },
+              },
+            },
+          },
+        },
+      },
+      null,
+      2,
+    ) + '\n'
+  );
+}
+
 function buildRedirects(): string {
   return ['/atom.xml /rss.xml 308', '/feed.xml /rss.xml 308', ''].join('\n');
 }
@@ -179,6 +331,10 @@ async function main(): Promise<void> {
   await emit('sitemap.xml', buildSitemapXml());
   await emit('_headers', renderCloudflareHeadersFile());
   await emit('_redirects', buildRedirects());
+  await emit('agents.txt', buildAgentsTxt());
+  await emit('.well-known/agent-card.json', buildAgentCard());
+  await emit('.well-known/x402', buildX402Manifest());
+  await emit('openapi.json', buildOpenApiJson());
 }
 
 await main();
