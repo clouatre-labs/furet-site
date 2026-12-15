@@ -14,7 +14,7 @@ import {
 import { highlightJson } from '../lib/highlight.ts';
 
 const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
-const agentPrompt = 'Read https://furet.sh/skill.md and run furet review --base main --no-model --output json';
+const agentPrompt = 'Read https://furet.sh/skill.md and review this branch with furet';
 ---
 
 <BaseLayout
@@ -40,8 +40,7 @@ const agentPrompt = 'Read https://furet.sh/skill.md and run furet review --base 
       <span class="onboard-left">
         <span class="onboard-icon" aria-hidden="true">&gt;_</span>
         <span class="onboard-text">
-          Read <span class="onboard-url">https://furet.sh/skill.md</span> and run{' '}
-          <code>furet review --base main --no-model --output json</code>
+          Read <span class="onboard-url">https://furet.sh/skill.md</span> and review this branch with furet
         </span>
       </span>
       <span class="onboard-badge" data-badge>copy</span>
