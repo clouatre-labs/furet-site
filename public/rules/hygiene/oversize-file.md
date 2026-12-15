@@ -3,6 +3,7 @@
 - Family: `hygiene`
 - Severity: `suggestion`
 - Confidence: `certain`
+- Applies to: All non-generated files (> 400 lines)
 - Authority: https://furet.sh/rules/hygiene/oversize-file
 
 ## Summary
@@ -18,15 +19,15 @@ Large monolithic files slow down code review, hide unrelated changes, and increa
 Bad:
 
 ```text
-// src/engine.rs (642 lines) — parser, validator, and HTTP client in one file
+// src/engine.rs (401+ lines) — parser, validator, and HTTP client in one file
 ```
 
 Good:
 
 ```text
-// Split into src/parser.rs, src/validator.rs, and src/client.rs (<400 lines each)
+// Split into src/parser.rs, src/validator.rs, and src/client.rs (<= 400 lines each)
 ```
 
 ## Remediation
 
-Split the file into focused modules or suppress with an inline ignore once reviewed.
+split the file or suppress with an inline ignore once reviewed (threshold: 400 lines)

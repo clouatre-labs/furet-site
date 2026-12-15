@@ -3,23 +3,31 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { POLICY_TOML_EXAMPLE, RISK_AREAS } from '../data/furet.ts';
+import { ENVIRONMENTS_TOML_EXAMPLE, POLICY_TOML_EXAMPLE, RISK_AREAS } from '../data/furet.ts';
 ---
 
 <BaseLayout
   title="Policy & Layer 1 — furet.sh"
-  description="Configure furet.toml thresholds, deterministic risk_area routing, and optional BYOK Clef 2 decision triage."
+  description="Configure furet.toml thresholds, deterministic risk_area routing, .furet/environments.toml, and optional BYOK Clef 2 decision triage."
   markdownPath="/policy.md"
   canonicalPath="/policy"
 >
   <h1>Policy &amp; Layer 1</h1>
   <p class="lead">
     Policy-is-code via <code>furet.toml</code> replaces brittle prompt tuning with versioned thresholds and
-    deterministic risk routing.
+    deterministic risk routing. Load order: <code>--policy &lt;PATH&gt;</code> &gt; repo-root{' '}
+    <code>furet.toml</code> &gt; built-in defaults (no merge).
   </p>
 
   <h2>Example furet.toml</h2>
   <pre><code>{POLICY_TOML_EXAMPLE}</code></pre>
+
+  <h2>Protected Environments (.furet/environments.toml)</h2>
+  <p class="muted">
+    Used by <code>wf/env-mismatch</code> to flag undeclared workflow deployment environments. Missing or empty files
+    are a clean no-op.
+  </p>
+  <pre><code>{ENVIRONMENTS_TOML_EXAMPLE}</code></pre>
 
   <h2>Deterministic Risk Areas</h2>
   <p class="muted">Evaluated in strict precedence order: <code>money &gt; auth &gt; ci &gt; data &gt; none</code>.</p>
@@ -29,7 +37,7 @@ import { POLICY_TOML_EXAMPLE, RISK_AREAS } from '../data/furet.ts';
         <tr>
           <th>Priority</th>
           <th>Area</th>
-          <th>Scope</th>
+          <th>Match Scope</th>
         </tr>
       </thead>
       <tbody>

@@ -6,15 +6,15 @@ Binary: `furet` (crate `furet-cli` v0.3.1)
 
 ### `furet review [REFERENCE]`
 
-Review a git diff (Layer 0 deterministic rules + optional Layer 1 Clef 2 decision model); defaults to working tree.
+Review a git diff (Layer 0 rules + optional Layer 1 Clef 2 decision model); defaults to working tree unless --base or --staged is passed.
 
 Flags: `--base <BASE>`, `--staged`, `--fail-on <info|suggestion|warning|issue>`, `--output <text|json|sarif>`, `--no-model`, `--policy <PATH>`
 
 ### `furet scan [PATH]`
 
-Scan a file tree with deterministic Layer 0 rules; defaults to current directory.
+Scan a file tree with deterministic Layer 0 rules (skips .git, node_modules, target, .venv); defaults to current directory.
 
-Flags: `--fail-on <info|suggestion|warning|issue>`, `--exclude <PREFIX>`, `--output <text|json|sarif>`
+Flags: `--fail-on <info|suggestion|warning|issue>`, `--exclude <PATTERN>`, `--output <text|json|sarif>`
 
 ### `furet policy validate`
 
@@ -24,7 +24,7 @@ Flags: `--policy <PATH>`
 
 ### `furet rules list`
 
-List all registered Layer 0 rules with severity and authority metadata.
+List all registered Layer 0 rules with severity, confidence, override status, and authority metadata.
 
 ## Exit Codes
 
@@ -38,7 +38,7 @@ List all registered Layer 0 rules with severity and authority metadata.
 {
   "schema": "furet.report/v1",
   "layer": "deterministic",
-  "verdict": "request_changes",
+  "verdict": "approve",
   "risk_area": "ci",
   "findings": [
     {
@@ -47,7 +47,7 @@ List all registered Layer 0 rules with severity and authority metadata.
       "confidence": "high",
       "file": ".github/workflows/ci.yml",
       "line": 10,
-      "message": "workflow triggers on pull_request_target and checks out PR-head code while running build/test steps in the same untrusted context",
+      "message": "workflow triggers on pull_request_target and checks out PR-head code (refs/pull/*/head or head.sha) while running build/test steps in the same untrusted context; a fork can execute arbitrary code with privileged secrets",
       "remediation": "see the linked authority for the recommended fix",
       "authority": "https://securitylab.github.com/research/github-actions-preventing-pwn-requests/",
       "origin": "rule"

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "generate": "bun scripts/generate-static.ts",
+    "verify-sync": "bun scripts/verify-sync.ts",
     "dev": "bun run generate && astro dev",
     "build": "bun run generate && astro build",
     "check": "bun run generate && astro check && tsc --noEmit",

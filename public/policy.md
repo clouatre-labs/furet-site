@@ -1,6 +1,7 @@
 # Policy & Layer 1 Configuration
 
 Policy-is-code via `furet.toml` defines gating thresholds and deterministic `risk_area` precedence (`money > auth > ci > data > none`).
+Load order: `--policy <PATH>` > repo-root `furet.toml` > built-in defaults (no merge).
 
 ## Example `furet.toml`
 
@@ -15,6 +16,12 @@ needs_human_threshold = 0.65
 [risk]
 money = { verdict = "request_changes", min_severity = "warning" }
 auth  = { verdict = "request_changes", min_severity = "warning" }
+```
+
+## Protected Environments (`.furet/environments.toml`)
+
+```toml
+protected = ["production", "staging"]
 ```
 
 ## Layer 1 (Optional Clef 2)

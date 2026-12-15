@@ -36,6 +36,7 @@ const routePath = `/rules/${rule.family}/${rule.slug}`;
   </div>
 
   <p class="lead">{rule.summary}</p>
+  <p class="muted"><strong>Applies to:</strong> <code>{rule.applies}</code></p>
 
   <h2>Why It Matters</h2>
   <p>{rule.why}</p>
@@ -55,9 +56,10 @@ const routePath = `/rules/${rule.family}/${rule.slug}`;
   <h2>Remediation</h2>
   <p>{rule.remediation}</p>
 
-  {rule.externalAuthority && (
-    <p class="mono">
-      Authority: <a href={rule.externalAuthority} rel="noopener noreferrer">{rule.externalAuthority}</a>
-    </p>
-  )}
+  <p class="mono muted">
+    Authority:{' '}
+    <a href={rule.authority} rel={rule.externalAuthority ? 'noopener noreferrer' : undefined}>
+      {rule.authority}
+    </a>
+  </p>
 </BaseLayout>

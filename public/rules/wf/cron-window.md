@@ -2,16 +2,17 @@
 
 - Family: `wf`
 - Severity: `warning`
-- Confidence: `high`
+- Confidence: `medium`
+- Applies to: .github/workflows/*.yml, .github/workflows/*.yaml
 - Authority: https://crontab.guru/#0_0_1_*_1
 
 ## Summary
 
-Scheduled cron expression can never fire as intended.
+Scheduled cron expression has invalid fields or sets both day-of-month and day-of-week.
 
 ## Why It Matters
 
-Impossible or contradictory cron fields (such as Feb 30 or mismatched day-of-month/day-of-week assumptions) silently disable scheduled jobs.
+Cron expressions with != 5 fields or non-wildcard day-of-month and day-of-week together (OR semantics in standard cron) rarely fire as authors expect.
 
 ## Example
 
@@ -20,7 +21,7 @@ Bad:
 ```text
 on:
   schedule:
-    - cron: "0 0 31 2 *"
+    - cron: "0 0 1 * 1"
 ```
 
 Good:
@@ -33,4 +34,4 @@ on:
 
 ## Remediation
 
-Verify the cron schedule expression against a standard 5-field UTC parser.
+see the linked authority for the recommended fix
