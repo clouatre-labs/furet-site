@@ -1,0 +1,13 @@
+{
+  "resource": "https://furet.sh",
+  "resource_name": "furet.sh",
+  "authorization_servers": [
+    "https://furet.sh"
+  ],
+  "scopes_supported": [
+    "public"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}

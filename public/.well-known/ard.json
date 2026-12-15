@@ -1,0 +1,108 @@
+{
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "furet.sh",
+    "identifier": "did:web:furet.sh"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:furet.sh:mcp-server-card",
+      "displayName": "MCP server card",
+      "type": "application/json",
+      "url": "https://furet.sh/.well-known/mcp.json",
+      "description": "MCP server card describing the /mcp Streamable HTTP transport and the list_rules, get_rule, and get_doc tools",
+      "representativeQueries": [
+        "What tools does furet.sh expose via MCP?",
+        "How do I connect to the furet.sh MCP transport?"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:llms-txt",
+      "displayName": "llms.txt site index",
+      "type": "text/plain",
+      "url": "https://furet.sh/llms.txt",
+      "description": "Machine-readable index of furet.sh surfaces and all 11 Layer 0 deterministic rules",
+      "representativeQueries": [
+        "Give me a machine-readable index of furet.sh",
+        "What does furet.sh offer to coding agents?"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:llms-full-txt",
+      "displayName": "llms-full.txt full content feed",
+      "type": "text/plain",
+      "url": "https://furet.sh/llms-full.txt",
+      "description": "Full furet.sh documentation corpus as plain text for LLM ingestion",
+      "representativeQueries": [
+        "Return the full furet.sh documentation as plain text",
+        "Explain the furet Layer 0 to Layer 1 review pipeline"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:skill-md",
+      "displayName": "skill.md agent skill",
+      "type": "text/markdown",
+      "url": "https://furet.sh/skill.md",
+      "description": "Agent skill description with frontmatter for the furet self-repair workflow",
+      "representativeQueries": [
+        "How should a coding agent repair furet rule violations?",
+        "What is the furet.sh agent skill workflow?"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:rules-reference",
+      "displayName": "Rules reference",
+      "type": "text/markdown",
+      "url": "https://furet.sh/rules.md",
+      "description": "All 11 Layer 0 deterministic rules across hygiene, wf, sec, parse, and num families",
+      "representativeQueries": [
+        "List every furet Layer 0 rule with its severity",
+        "What does the furet wf/pull-request-target rule check?"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:policy-guide",
+      "displayName": "Policy & Layer 1 guide",
+      "type": "text/markdown",
+      "url": "https://furet.sh/policy.md",
+      "description": "furet.toml gating configuration, risk_area precedence, and optional BYOK Clef 2 decision triage",
+      "representativeQueries": [
+        "How do I configure furet.toml policy gating?",
+        "When does furet escalate to Clef 2 triage?"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:cli-reference",
+      "displayName": "CLI & report schema",
+      "type": "text/markdown",
+      "url": "https://furet.sh/cli.md",
+      "description": "furet subcommands, exit codes (0/1/2), furet.report/v1 JSON schema, and SARIF output",
+      "representativeQueries": [
+        "What exit codes does the furet CLI return?",
+        "Show me the furet.report/v1 JSON schema"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:agent-card",
+      "displayName": "A2A agent card",
+      "type": "application/json",
+      "url": "https://furet.sh/.well-known/agent-card.json",
+      "description": "Agent2Agent peer discovery card describing the furet.sh machine surfaces",
+      "representativeQueries": [
+        "What interfaces does the furet.sh agent card declare?",
+        "Is furet.sh reachable over A2A JSON-RPC?"
+      ]
+    },
+    {
+      "identifier": "urn:air:furet.sh:auth-md",
+      "displayName": "auth.md access policy",
+      "type": "text/markdown",
+      "url": "https://furet.sh/auth.md",
+      "description": "Authentication policy: all furet.sh surfaces are public and require no credentials",
+      "representativeQueries": [
+        "Does furet.sh require authentication or registration?",
+        "What identity types does furet.sh support?"
+      ]
+    }
+  ]
+}

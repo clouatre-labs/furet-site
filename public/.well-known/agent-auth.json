@@ -1,0 +1,17 @@
+{
+  "registration_required": false,
+  "identity_types_supported": [
+    "anonymous"
+  ],
+  "anonymous": {
+    "credential_types_supported": [
+      "none"
+    ],
+    "instructions": "No token, session, or cookie is issued. Send an ordinary unauthenticated request to any furet.sh surface; there are no paid endpoints on this origin."
+  },
+  "claim": {
+    "description": "This site is fully public and anonymous. There is no account to claim.",
+    "uri": "https://furet.sh/.well-known/agent-auth.json"
+  },
+  "auth_md": "https://furet.sh/auth.md"
+}

@@ -4,7 +4,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Link: </llms.txt>; rel="describedby", </sitemap.xml>; rel="sitemap", </skill.md>; rel="agent-skills", </.well-known/mcp.json>; rel="mcp", </.well-known/webmcp.json>; rel="webmcp", </rss.xml>; rel="alternate"; type="application/rss+xml", </agents.txt>; rel="agents", </.well-known/agent-card.json>; rel="agent-card", </openapi.json>; rel="service-desc"
+  Link: </llms.txt>; rel="describedby", </sitemap.xml>; rel="sitemap", </skill.md>; rel="agent-skills", </.well-known/mcp.json>; rel="mcp", </.well-known/webmcp.json>; rel="webmcp", </rss.xml>; rel="alternate"; type="application/rss+xml", </agents.txt>; rel="agents", </.well-known/agent-card.json>; rel="agent-card", </openapi.json>; rel="service-desc", </.well-known/api-catalog>; rel="api-catalog", </.well-known/agent-skills/index.json>; rel="agent-skills", </.well-known/ard.json>; rel="ard", </.well-known/search?q={query}>; rel="search"
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8
@@ -18,6 +18,15 @@
 
 /.well-known/x402
   Content-Type: application/json; charset=utf-8
+
+/.well-known/api-catalog
+  Content-Type: application/linkset+json
+
+/.well-known/oauth-authorization-server
+  Content-Type: application/json
+
+/.well-known/oauth-protected-resource
+  Content-Type: application/json
 
 /rules/*.md
   Content-Type: text/markdown; charset=utf-8
