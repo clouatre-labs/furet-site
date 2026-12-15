@@ -54,9 +54,6 @@ export function renderCloudflareHeadersFile(): string {
   lines.push('/llms-full.txt');
   lines.push('  Content-Type: text/plain; charset=utf-8');
   lines.push('');
-  lines.push('/skill.md');
-  lines.push('  Content-Type: text/markdown; charset=utf-8');
-  lines.push('');
   lines.push('/*.md');
   lines.push('  Content-Type: text/markdown; charset=utf-8');
   lines.push('  Vary: Accept');
