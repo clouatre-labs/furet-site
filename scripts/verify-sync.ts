@@ -18,11 +18,13 @@ interface RustRuleMeta {
   authority: string;
 }
 
+const UPSTREAM_REF = process.env.FURET_REF ?? 'main';
+
 async function readSource(relPath: string, localRoot: string | null): Promise<string> {
   if (localRoot) {
     return readFileSync(join(localRoot, relPath), 'utf8');
   }
-  const url = `https://raw.githubusercontent.com/clouatre-labs/furet.sh/v${VERSION}/${relPath}`;
+  const url = `https://raw.githubusercontent.com/clouatre-labs/furet.sh/${UPSTREAM_REF}/${relPath}`;
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`Failed to fetch ${url}: ${res.status}`);
@@ -48,8 +50,15 @@ function parseRuleMetas(rustSrc: string): RustRuleMeta[] {
 
 async function main(): Promise<void> {
   const envRoot = process.env.FURET_REPO_PATH;
+  const forceRemote = process.env.FURET_REMOTE === '1';
   const siblingRoot = resolve(import.meta.dirname, '..', '..', 'furet.sh');
-  const localRoot = envRoot && existsSync(envRoot) ? envRoot : existsSync(siblingRoot) ? siblingRoot : null;
+  const localRoot = forceRemote
+    ? null
+    : envRoot && existsSync(envRoot)
+      ? envRoot
+      : !envRoot && existsSync(siblingRoot)
+        ? siblingRoot
+        : null;
 
   const cargoToml = await readSource('Cargo.toml', localRoot);
   const cargoVersion = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
@@ -100,7 +109,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `verify-sync OK (${localRoot ? 'local' : 'remote'} v${VERSION}, ${rustMetas.length} rules verified)`,
+    `verify-sync OK (${localRoot ? 'local' : `remote ${UPSTREAM_REF}`} v${VERSION}, ${rustMetas.length} rules verified)`,
   );
 }
 
