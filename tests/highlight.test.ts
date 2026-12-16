@@ -34,18 +34,22 @@ describe('highlightToml', () => {
 });
 
 describe('highlightYaml', () => {
-  it('highlights YAML keys, expressions, flags, and comments', () => {
+  it('highlights YAML keys, numbers, expressions, punctuation, and comments without highlighting CLI flags', () => {
     // Arrange
-    const input = 'jobs:\n  furet:\n    # run review\n    - run: furet review --base ${{ github.base_ref }}';
+    const input =
+      'jobs:\n  furet:\n    # run review\n    fetch-depth: 0\n    - run: furet review --base origin/${{ github.base_ref }} # inline';
 
     // Act
     const out = highlightYaml(input);
 
     // Assert
-    expect(out).toContain('<span class="hs-key">jobs</span>:');
+    expect(out).toContain('<span class="hs-http">jobs</span><span class="hs-punct">:</span>');
     expect(out).toContain('<span class="hs-comment"># run review</span>');
-    expect(out).toContain('<span class="hs-http">--base</span>');
-    expect(out).toContain('<span class="hs-http">${{ github.base_ref }}</span>');
+    expect(out).toContain('<span class="hs-ok">0</span>');
+    expect(out).toContain('<span class="hs-punct">-</span> <span class="hs-http">run</span><span class="hs-punct">:</span>');
+    expect(out).toContain('<span class="hs-ok">${{ github.base_ref }}</span>');
+    expect(out).toContain('<span class="hs-comment"> # inline</span>');
+    expect(out).not.toContain('<span class="hs-http">--base</span>');
   });
 
   it('escapes HTML angle brackets in YAML values', () => {

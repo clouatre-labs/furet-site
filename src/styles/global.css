@@ -408,6 +408,15 @@ pre .hs-flag {
 
 pre .hs-comment {
   color: var(--muted);
+  font-style: italic;
+}
+
+pre .hs-punct {
+  color: var(--muted);
+}
+
+pre .hs-val {
+  color: var(--fg);
 }
 
 .caption {
