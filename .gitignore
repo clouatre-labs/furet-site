@@ -14,3 +14,9 @@ dist/
 
 .worktrees/
 .handoff/
+
+# Generated static surfaces (built by scripts/generate-static.ts)
+public/*
+!public/favicon.svg
+!public/favicon.png
+!public/og.png

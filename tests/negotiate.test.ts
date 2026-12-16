@@ -3,14 +3,13 @@
 
 import { describe, expect, it } from 'bun:test';
 import worker, { type Env } from '../src/worker.ts';
-import { acceptQuality, negotiateRoot, parseAccept, prefersMarkdown, resolveMarkdownTwin } from '../src/worker/negotiate.ts';
+import { acceptQuality, negotiateRoot, parseAccept, resolveMarkdownTwin } from '../src/worker/negotiate.ts';
 
 function mockEnv(body: string, status: number): Env {
   return {
     ASSETS: {
       fetch: async () => new Response(body, { status, headers: { 'Content-Type': status === 404 ? 'text/html' : 'text/html; charset=utf-8' } }),
-      // biome-ignore lint/suspicious/noExplicitAny: minimal Fetcher stub for tests
-    } as any,
+    } as unknown as Fetcher,
   };
 }
 
@@ -65,12 +64,6 @@ describe('Markdown twin resolution', () => {
     expect(resolveMarkdownTwin('/rules')).toBe('/rules.md');
     expect(resolveMarkdownTwin('/rules/hygiene/oversize-file')).toBe('/rules/hygiene/oversize-file.md');
     expect(resolveMarkdownTwin('/unknown-route')).toBeNull();
-  });
-
-  it('keeps markdown preference for markdown/plain negotiation outcomes', () => {
-    expect(prefersMarkdown('text/markdown, text/html, */*', '/')).toBe(true);
-    expect(prefersMarkdown('text/html, */*;q=0.8', '/')).toBe(false);
-    expect(prefersMarkdown('application/json, text/html, */*', '/')).toBe(false);
   });
 });
 

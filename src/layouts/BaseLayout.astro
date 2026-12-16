@@ -2,22 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
 import '../styles/global.css';
-import { REPO_URL, SITE_URL, VERSION } from '../data/furet.ts';
+import { REPO_URL, RULES, SITE_URL, VERSION } from '../data/furet.ts';
 
 interface Props {
   title: string;
   description: string;
   markdownPath: string;
   canonicalPath?: string;
+  noindex?: boolean;
 }
 
-const { title, description, markdownPath, canonicalPath = Astro.url.pathname } = Astro.props;
-const canonicalUrl = new URL(canonicalPath, SITE_URL).toString();
-const markdownUrl = new URL(markdownPath, SITE_URL).toString();
-const currentPath = Astro.url.pathname;
+const { title, description, markdownPath, canonicalPath, noindex = false } = Astro.props;
+const normalizedUrlPath = Astro.url.pathname.replace(/\.html$/, '') || '/';
+const currentPath = canonicalPath ?? normalizedUrlPath;
+const canonicalUrl = noindex ? undefined : new URL(currentPath, SITE_URL).toString();
+const markdownUrl = noindex ? undefined : new URL(markdownPath, SITE_URL).toString();
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -38,7 +40,7 @@ const jsonLd = {
       codeRepository: REPO_URL,
       url: SITE_URL,
       description:
-        'Local-first deterministic code review CLI in Rust with 11 keyless Layer 0 rules and optional Clef 2 decision triage.',
+        `Local-first deterministic code review CLI in Rust with ${RULES.length} keyless Layer 0 rules and optional Clef 2 decision triage.`,
     },
     {
       '@type': 'Organization',
@@ -58,16 +60,17 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="agent:endpoint" content={`${SITE_URL}/.well-known/search?q={query}`} />
     <meta name="agent:method" content="GET" />
     <meta
       name="agent:instructions"
       content="Search furet.sh rules and documentation with keywords or natural-language queries instead of crawling individual pages. Results are returned in Markdown."
     />
-    <link rel="canonical" href={canonicalUrl} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="180x180" href="/favicon.png" />
-    <link rel="alternate" type="text/markdown" href={markdownUrl} />
+    {markdownUrl && <link rel="alternate" type="text/markdown" href={markdownUrl} />}
     <link rel="alternate" type="text/plain" href="/llms.txt" />
     <link rel="alternate" type="text/plain" href="/llms-full.txt" />
     <link rel="alternate" type="application/rss+xml" title="furet.sh Releases" href="/rss.xml" />
@@ -75,7 +78,7 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={`${SITE_URL}/og.png`} />
-    <meta property="og:url" content={canonicalUrl} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -83,6 +86,7 @@ const jsonLd = {
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="wrap header-inner">
         <a class="wordmark" href="/">furet<span>.sh</span></a>
@@ -96,7 +100,7 @@ const jsonLd = {
       </div>
     </header>
 
-    <main class="wrap">
+    <main id="main" class="wrap">
       <slot />
     </main>
 

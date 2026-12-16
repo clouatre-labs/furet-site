@@ -2,7 +2,9 @@ name: Drift Check
 
 on:
   schedule:
-    - cron: '0 9 * * 1'
+    - cron: '0 9 * * *'
+  repository_dispatch:
+    types: [furet-release]
   workflow_dispatch: {}
 
 permissions: {}

@@ -7,7 +7,16 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { RULES, VERSION } from '../src/data/furet.ts';
+import {
+  CLI_COMMANDS,
+  MSRV,
+  RULES,
+  RUST_EDITION,
+  SAMPLE_REPORT_JSON,
+  SUPPRESS_TOML_EXAMPLE,
+  VERSION,
+  renderPolicyMarkdown,
+} from '../src/data/furet.ts';
 
 const RULE_FILES = ['hygiene.rs', 'workflow.rs', 'secrets.rs', 'parsing.rs', 'numeric.rs'];
 
@@ -62,10 +71,50 @@ async function main(): Promise<void> {
 
   const cargoToml = await readSource('Cargo.toml', localRoot);
   const cargoVersion = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+  const cargoMsrv = cargoToml.match(/^rust-version\s*=\s*"([^"]+)"/m)?.[1];
+  const cargoEdition = cargoToml.match(/^edition\s*=\s*"([^"]+)"/m)?.[1];
   const errors: string[] = [];
 
   if (cargoVersion !== VERSION) {
     errors.push(`Version mismatch: site has ${VERSION}, Cargo.toml has ${cargoVersion ?? 'unknown'}`);
+  }
+  if (cargoMsrv && cargoMsrv !== MSRV) {
+    errors.push(`MSRV mismatch: site has ${MSRV}, Cargo.toml has ${cargoMsrv}`);
+  }
+  if (cargoEdition && cargoEdition !== RUST_EDITION) {
+    errors.push(`Rust edition mismatch: site has ${RUST_EDITION}, Cargo.toml has ${cargoEdition}`);
+  }
+
+  const mainRs = await readSource('src/main.rs', localRoot);
+  for (const sub of ['review', 'scan', 'policy', 'rules']) {
+    if (!CLI_COMMANDS.some((c) => c.command.startsWith(`furet ${sub}`))) {
+      errors.push(`Missing CLI subcommand on site: furet ${sub}`);
+    }
+    if (!new RegExp(`\\b${sub}\\b`, 'i').test(mainRs)) {
+      errors.push(`Subcommand ${sub} no longer present in src/main.rs`);
+    }
+  }
+
+  const reviewRs = await readSource('src/review.rs', localRoot);
+  const reviewCmd = CLI_COMMANDS.find((c) => c.command.startsWith('furet review'));
+  const reviewFlagsText = reviewCmd?.flags.join(' ') ?? '';
+  for (const match of reviewRs.matchAll(/#\[arg\(long[^\]]*\)\]\s*pub\(crate\)\s+(\w+):/g)) {
+    const flag = `--${match[1].replaceAll('_', '-')}`;
+    if (!reviewFlagsText.includes(flag)) {
+      errors.push(`Missing furet review flag on site: ${flag}`);
+    }
+  }
+
+  if (reviewRs.includes('layer1:') && !('layer1' in SAMPLE_REPORT_JSON)) {
+    errors.push('SAMPLE_REPORT_JSON is missing layer1 field present in src/review.rs');
+  }
+
+  const suppressRs = await readSource('src/suppress.rs', localRoot);
+  if (suppressRs.includes('furet-suppress.toml')) {
+    const policyMd = renderPolicyMarkdown();
+    if (!policyMd.includes('furet-suppress.toml') || !SUPPRESS_TOML_EXAMPLE.includes('fingerprint')) {
+      errors.push('Site policy documentation is missing furet-suppress.toml');
+    }
   }
 
   const rustMetas: RustRuleMeta[] = [];

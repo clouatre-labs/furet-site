@@ -14,7 +14,7 @@ export interface Env {
 const ROOT_MANIFEST = {
   name: 'furet.sh',
   url: SITE_URL,
-  description: 'Local-first deterministic code review CLI in Rust with 11 keyless Layer 0 rules and optional Clef 2 decision triage.',
+  description: `Local-first deterministic code review CLI in Rust with ${RULES.length} keyless Layer 0 rules and optional Clef 2 decision triage.`,
   endpoints: {
     llmsTxt: `${SITE_URL}/llms.txt`,
     llmsFullTxt: `${SITE_URL}/llms-full.txt`,
@@ -131,14 +131,19 @@ function snippet(body: string): string {
 
 async function searchCorpus(q: string, env: Env, origin: string): Promise<string> {
   const terms = q.toLowerCase().split(/\s+/).filter((t) => t.length > 0);
+  const fetched = await Promise.all(
+    SEARCH_CORPUS.map(async (mdPath) => {
+      const assetUrl = new URL(mdPath, origin);
+      const mdResp = await env.ASSETS.fetch(new Request(assetUrl.toString()));
+      if (!mdResp.ok) return null;
+      return { mdPath, md: await mdResp.text() };
+    }),
+  );
   const scored: Array<{ section: SearchSection; score: number }> = [];
-  for (const mdPath of SEARCH_CORPUS) {
-    const assetUrl = new URL(mdPath, origin);
-    const mdResp = await env.ASSETS.fetch(new Request(assetUrl.toString()));
-    if (!mdResp.ok) continue;
-    const md = await mdResp.text();
-    const url = canonicalUrl(mdPath);
-    for (const section of splitSections(md, url)) {
+  for (const entry of fetched) {
+    if (!entry) continue;
+    const url = canonicalUrl(entry.mdPath);
+    for (const section of splitSections(entry.md, url)) {
       const score = scoreSection(section, terms);
       if (score > 0) scored.push({ section, score });
     }
@@ -170,8 +175,8 @@ async function serveSearch(request: Request, env: Env): Promise<Response> {
   headers.set('Content-Type', 'text/markdown; charset=utf-8');
   headers.set('Vary', 'Accept');
   headers.set('Accept-Query', 'q');
-  headers.set('Link', '</.well-known/search>; rel="self"');
   cacheHeaders(headers);
+  headers.append('Link', '</.well-known/search>; rel="self"');
   return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
 }
 

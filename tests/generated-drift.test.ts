@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RULES, SITE_URL, VERSION } from '../src/data/furet.ts';
+import { RELEASE_DATE, RULES, SITE_URL, VERSION } from '../src/data/furet.ts';
 
 const PUBLIC_DIR = join(import.meta.dir, '..', 'public');
 
@@ -49,8 +49,16 @@ describe('Generated machine surfaces drift check', () => {
       const parsed = JSON.parse(readFileSync(join(PUBLIC_DIR, rel), 'utf8'));
       expect(typeof parsed).toBe('object');
     }
-    const x402 = readFileSync(join(PUBLIC_DIR, '.well-known/x402'), 'utf8');
-    expect(JSON.parse(x402).x402Version).toBe(2);
+    const x402 = JSON.parse(readFileSync(join(PUBLIC_DIR, '.well-known/x402'), 'utf8')) as {
+      x402Version: number;
+      updated: string;
+    };
+    expect(x402.x402Version).toBe(2);
+    expect(x402.updated).toBe(`${RELEASE_DATE}T00:00:00Z`);
+
+    const authMd = readFileSync(join(PUBLIC_DIR, 'auth.md'), 'utf8');
+    expect(authMd).not.toContain('stateful endpoint');
+    expect(authMd).toContain('stateless MCP Streamable HTTP');
 
     const llms = readFileSync(join(PUBLIC_DIR, 'llms.txt'), 'utf8');
     expect(llms).toContain(`v${VERSION}`);

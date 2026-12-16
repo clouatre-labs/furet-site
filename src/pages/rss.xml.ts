@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import type { APIRoute } from 'astro';
-import { RELEASE_DATE, REPO_URL, SITE_URL, VERSION } from '../data/furet.ts';
+import { RELEASE_DATE, REPO_URL, RULES, SITE_URL, VERSION } from '../data/furet.ts';
 
 export const prerender = true;
 
@@ -20,7 +20,7 @@ export const GET: APIRoute = () => {
       <link>${REPO_URL}/releases/tag/v${VERSION}</link>
       <guid isPermaLink="true">${REPO_URL}/releases/tag/v${VERSION}</guid>
       <pubDate>${pubDate}</pubDate>
-      <description>11 keyless Layer 0 rules across hygiene, wf, sec, parse, and num; optional Layer 1 Clef 2 decision model; text, JSON (furet.report/v1), and SARIF 2.1.0 outputs.</description>
+      <description>${RULES.length} keyless Layer 0 rules across hygiene, wf, sec, parse, and num; optional Layer 1 Clef 2 decision model; text, JSON (furet.report/v1), and SARIF 2.1.0 outputs.</description>
     </item>
   </channel>
 </rss>

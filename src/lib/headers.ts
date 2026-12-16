@@ -6,7 +6,7 @@ export const CSP_HEADER = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
-  "font-src 'self' data:",
+  "font-src 'self'",
   "connect-src 'self'",
   "form-action 'self'",
   "base-uri 'none'",
@@ -18,7 +18,6 @@ export const CSP_HEADER = [
 export const LINK_HEADER = [
   '</llms.txt>; rel="describedby"',
   '</sitemap.xml>; rel="sitemap"',
-  '</skill.md>; rel="agent-skills"',
   '</.well-known/mcp.json>; rel="mcp"',
   '</.well-known/webmcp.json>; rel="webmcp"',
   '</rss.xml>; rel="alternate"; type="application/rss+xml"',
@@ -76,10 +75,6 @@ export function renderCloudflareHeadersFile(): string {
   lines.push('');
   lines.push('/.well-known/oauth-protected-resource');
   lines.push('  Content-Type: application/json');
-  lines.push('');
-  lines.push('/rules/*.md');
-  lines.push('  Content-Type: text/markdown; charset=utf-8');
-  lines.push('  Vary: Accept');
   lines.push('');
   return lines.join('\n');
 }
