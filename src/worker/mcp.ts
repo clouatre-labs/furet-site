@@ -138,20 +138,23 @@ function callTool(name: string, args: Record<string, unknown>): { content: Array
 
 export async function handleMcp(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders() });
+    const headers = new Headers(corsHeaders());
+    applyStandardHeaders(headers, false);
+    return new Response(null, { status: 204, headers });
   }
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     const accept = (request.headers.get('Accept') ?? '').toLowerCase();
     if (!accept.includes('application/json') && !accept.includes('text/event-stream')) {
-      return new Response(null, {
-        status: 302,
-        headers: { Location: '/' },
-      });
+      const headers = new Headers({ Location: '/' });
+      applyStandardHeaders(headers, false);
+      return new Response(null, { status: 302, headers });
     }
+    const headers = new Headers({ Allow: 'POST, OPTIONS', 'Content-Type': 'application/json; charset=utf-8' });
+    applyStandardHeaders(headers, false);
     return new Response(JSON.stringify({ error: 'Method Not Allowed; use POST /mcp' }), {
       status: 405,
-      headers: { Allow: 'POST, OPTIONS', 'Content-Type': 'application/json; charset=utf-8' },
+      headers,
     });
   }
 
@@ -159,13 +162,18 @@ export async function handleMcp(request: Request): Promise<Response> {
     return new Response(null, { status: 405, headers: { Allow: 'POST, OPTIONS' } });
   }
 
-  let body: JsonRpcRequest;
+  let parsed: unknown;
   try {
-    body = (await request.json()) as JsonRpcRequest;
+    parsed = await request.json();
   } catch {
     return jsonRpcError(null, -32700, 'Parse error', 400);
   }
 
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return jsonRpcError(null, -32600, 'Invalid Request', 400);
+  }
+
+  const body = parsed as JsonRpcRequest;
   const id = body.id ?? null;
   const method = body.method;
 
@@ -173,7 +181,7 @@ export async function handleMcp(request: Request): Promise<Response> {
     return jsonRpcResponse(id, {
       protocolVersion: '2025-03-26',
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'furet-site', version: VERSION },
+      serverInfo: { name: 'furet.sh', version: VERSION },
     });
   }
 
@@ -186,9 +194,15 @@ export async function handleMcp(request: Request): Promise<Response> {
   }
 
   if (method === 'tools/call') {
-    const params = body.params ?? {};
+    const params =
+      typeof body.params === 'object' && body.params !== null && !Array.isArray(body.params)
+        ? body.params
+        : null;
+    if (!params) {
+      return jsonRpcError(id, -32602, 'Invalid params', 400);
+    }
     const name = typeof params.name === 'string' ? params.name : '';
-    const args = (typeof params.arguments === 'object' && params.arguments !== null
+    const args = (typeof params.arguments === 'object' && params.arguments !== null && !Array.isArray(params.arguments)
       ? params.arguments
       : {}) as Record<string, unknown>;
     return jsonRpcResponse(id, callTool(name, args));

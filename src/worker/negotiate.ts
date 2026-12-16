@@ -112,9 +112,3 @@ export function resolveMarkdownTwin(pathname: string): string | null {
   if (RULE_PATHS.has(clean)) return `${clean}.md`;
   return null;
 }
-
-export function prefersMarkdown(acceptHeader: string | null, _pathname: string): boolean {
-  const variant = negotiateRoot(acceptHeader);
-  // No explicit type preference (e.g. Accept: * /* from bots): prefer the twin.
-  return variant === 'plain' || variant === 'markdown' || variant === null;
-}

@@ -59,4 +59,18 @@ describe('Stateless POST /mcp handler', () => {
     expect(optRes.status).toBe(204);
     expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('POST');
   });
+
+  it('rejects null or array JSON-RPC bodies with -32600 Invalid Request', async () => {
+    for (const payload of ['null', '[]']) {
+      const req = new Request('https://furet.sh/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+      });
+      const res = await handleMcp(req);
+      const body = (await res.json()) as { error: { code: number } };
+      expect(res.status).toBe(400);
+      expect(body.error.code).toBe(-32600);
+    }
+  });
 });

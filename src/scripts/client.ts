@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
-import { registerWebMcpTools } from '../lib/webmcp-tools.ts';
-
 function bindCopyAnchors(): void {
   const links = document.querySelectorAll<HTMLAnchorElement>('.onboard-bar[data-copy]');
   for (const link of links) {
@@ -27,4 +25,6 @@ function bindCopyAnchors(): void {
 }
 
 bindCopyAnchors();
-registerWebMcpTools();
+if ('modelContext' in document || 'modelContext' in navigator) {
+  void import('../lib/webmcp-tools.ts').then((mod) => mod.registerWebMcpTools());
+}

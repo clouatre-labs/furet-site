@@ -22,8 +22,10 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.3.1';
-export const RELEASE_DATE = '2026-12-14';
+export const VERSION = '0.4.1';
+export const RELEASE_DATE = '2026-12-15';
+export const MSRV = '1.88';
+export const RUST_EDITION = '2024';
 
 export const INSTALL_COMMANDS = {
   homebrew: 'brew install clouatre-labs/tap/furet',
@@ -60,12 +62,12 @@ export const RULES: RuleSpec[] = [
     slug: 'oversize-file',
     severity: 'suggestion',
     confidence: 'certain',
-    applies: 'All non-generated files (> 400 lines)',
+    applies: 'Non-generated, non-data files (> 400 lines; skips .json, .jsonc, .lock, .patch, .diff, .svg, *.min.*)',
     summary: 'File exceeds the oversize line threshold (400 lines).',
     why: 'Large monolithic files slow down code review, hide unrelated changes, and increase merge conflicts.',
     badExample: '// src/engine.rs (401+ lines) — parser, validator, and HTTP client in one file',
     goodExample: '// Split into src/parser.rs, src/validator.rs, and src/client.rs (<= 400 lines each)',
-    remediation: 'split the file or suppress with an inline ignore once reviewed (threshold: 400 lines)',
+    remediation: 'split the file or record reviewed acceptance via furet review --record (furet-suppress.toml)',
     authority: `${SITE_URL}/rules/hygiene/oversize-file`,
   },
   {
@@ -74,7 +76,7 @@ export const RULES: RuleSpec[] = [
     slug: 'generated-file',
     severity: 'info',
     confidence: 'high',
-    applies: 'Paths matching .min.js, .min.css, .pb.go, _pb2.py, .generated.swift, .g.cs, or lockfiles',
+    applies: 'Paths matching .min.js, .min.css, .pb.go, _pb2.py, .generated.swift, .g.cs, or lockfiles (package-lock.json, Cargo.lock, pnpm-lock.yaml, yarn.lock, poetry.lock)',
     summary: 'Path matches a generated-code pattern.',
     why: 'Generated files bloat diffs and should be distinguishable from hand-authored logic during review.',
     badExample: 'dist/bundle.min.js',
@@ -106,8 +108,8 @@ export const RULES: RuleSpec[] = [
     applies: '.github/workflows/*.yml, .github/workflows/*.yaml',
     summary: 'pull_request_target job checks out and executes PR-head code.',
     why: 'pull_request_target runs in the base repo context with write tokens and secrets; checking out untrusted PR head code enables arbitrary code execution.',
-    badExample: 'name: positive\non:\n  pull_request_target:\njobs:\n  build:\n    runs-on: ubuntu-26.04-arm\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: make test',
-    goodExample: 'on:\n  pull_request:\nsteps:\n  - uses: actions/checkout@v4\n  - run: make test',
+    badExample: 'name: positive\non:\n  pull_request_target:\njobs:\n  build:\n    runs-on: ubuntu-26.04-arm\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: make test',
+    goodExample: 'on:\n  pull_request:\nsteps:\n  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n  - run: make test',
     remediation: 'see the linked authority for the recommended fix',
     authority: 'https://securitylab.github.com/research/github-actions-preventing-pwn-requests/',
     externalAuthority: 'https://securitylab.github.com/research/github-actions-preventing-pwn-requests/',
@@ -226,11 +228,13 @@ export const CLI_COMMANDS = [
       '--output <text|json|sarif>',
       '--no-model',
       '--policy <PATH>',
+      '--record',
+      '--no-suppress',
     ],
   },
   {
     command: 'furet scan [PATH]',
-    description: 'Scan a file tree with deterministic Layer 0 rules (skips .git, node_modules, target, .venv); defaults to current directory.',
+    description: 'Scan a file tree with deterministic Layer 0 rules (gitignore-aware via git ls-files inside git repos; skips .git, node_modules, target, .venv outside); defaults to current directory.',
     flags: [
       '--fail-on <info|suggestion|warning|issue>',
       '--exclude <PATTERN>',
@@ -244,7 +248,7 @@ export const CLI_COMMANDS = [
   },
   {
     command: 'furet rules list',
-    description: 'List all registered Layer 0 rules with severity, confidence, override status, and authority metadata.',
+    description: 'List all registered Layer 0 rules with id, severity, confidence, description, and authority metadata.',
     flags: [],
   },
 ];
@@ -276,11 +280,40 @@ auth  = { verdict = "request_changes", min_severity = "warning" }`;
 
 export const ENVIRONMENTS_TOML_EXAMPLE = `protected = ["production", "staging"]`;
 
+export const SUPPRESS_TOML_EXAMPLE = `[[findings]]
+fingerprint = "a1b2c3d4e5f60718"
+reason = "Reviewed legacy workflow; tracked in #142"`;
+
+export const CI_SARIF_SNIPPET = `name: Code Review
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  furet:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: cargo install furet-cli --locked
+      - run: >-
+          furet review --base origin/\${{ github.base_ref }}
+          --fail-on issue --no-model --output sarif > furet.sarif`;
+
 export const SAMPLE_REPORT_JSON = {
   schema: 'furet.report/v1',
   layer: 'deterministic',
   verdict: 'approve',
   risk_area: 'ci',
+  layer1: {
+    status: 'skipped',
+    rejected_drops: 0,
+  },
   findings: [
     {
       rule_id: 'wf/pull-request-target',
@@ -348,13 +381,18 @@ export function renderRuleMarkdown(rule: RuleSpec): string {
 }
 
 export function renderOverviewMarkdown(): string {
+  const familyCount = Object.keys(FAMILY_DESCRIPTIONS).length;
+  const familyRows = (Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[]).map((fam) => {
+    const count = RULES.filter((r) => r.family === fam).length;
+    return `- \`${fam}/\` (${count}): ${FAMILY_DESCRIPTIONS[fam].description}`;
+  });
   return [
     `# furet.sh (furet-cli v${VERSION})`,
     '',
     'Stop asking a chatbot to be a linter.',
     '',
-    'furet.sh is a local-first deterministic code review CLI in Rust (Apache-2.0).',
-    `Layer 0 runs ${RULES.length} keyless offline rules over git diffs and file trees.`,
+    `furet.sh is a local-first deterministic code review CLI in Rust (Apache-2.0, Rust ${MSRV}+ / edition ${RUST_EDITION}).`,
+    `Layer 0 runs ${RULES.length} keyless offline rules across ${familyCount} families over git diffs and file trees.`,
     'Layer 1 optionally runs one Clef 2 decision-model call via Cloudflare Workers AI (BYOK) and degrades cleanly to Layer 0 without keys.',
     '',
     '## Install',
@@ -371,6 +409,16 @@ export function renderOverviewMarkdown(): string {
     'furet scan --output sarif',
     '```',
     '',
+    `## Layer 0 Families (${RULES.length} rules)`,
+    '',
+    ...familyRows,
+    '',
+    '## Sample Report (`furet.report/v1`)',
+    '',
+    '```json',
+    JSON.stringify(SAMPLE_REPORT_JSON, null, 2),
+    '```',
+    '',
     '## Links',
     '',
     `- Repository: ${REPO_URL}`,
@@ -378,26 +426,39 @@ export function renderOverviewMarkdown(): string {
     `- Policy: ${SITE_URL}/policy`,
     `- CLI: ${SITE_URL}/cli`,
     `- Skill: ${SITE_URL}/skill.md`,
+    `- llms.txt: ${SITE_URL}/llms.txt`,
+    `- llms-full.txt: ${SITE_URL}/llms-full.txt`,
     `- MCP: ${SITE_URL}/mcp`,
+    `- WebMCP: ${SITE_URL}/.well-known/webmcp.json`,
     '',
   ].join('\n');
 }
 
 export function renderRulesIndexMarkdown(): string {
-  const lines = ['# furet.sh Layer 0 Rules', '', `Version: ${VERSION} (${RULES.length} rules across 5 families)`, ''];
-  for (const rule of RULES) {
-    lines.push(`## ${rule.id}`);
-    lines.push('');
-    lines.push(`- Severity: \`${rule.severity}\` | Confidence: \`${rule.confidence}\``);
-    lines.push(`- Summary: ${rule.summary}`);
-    lines.push(`- Remediation: ${rule.remediation}`);
-    lines.push(`- Details: ${SITE_URL}/rules/${rule.family}/${rule.slug}`);
-    lines.push('');
+  const familyCount = Object.keys(FAMILY_DESCRIPTIONS).length;
+  const lines = [
+    '# furet.sh Layer 0 Rules',
+    '',
+    `Version: ${VERSION} (${RULES.length} rules across ${familyCount} families)`,
+    '',
+  ];
+  for (const fam of Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[]) {
+    const info = FAMILY_DESCRIPTIONS[fam];
+    lines.push(`## ${fam}/ — ${info.title}`, '', info.description, '');
+    for (const rule of RULES.filter((r) => r.family === fam)) {
+      lines.push(`### ${rule.id}`, '');
+      lines.push(`- Severity: \`${rule.severity}\` | Confidence: \`${rule.confidence}\``);
+      lines.push(`- Summary: ${rule.summary}`);
+      lines.push(`- Remediation: ${rule.remediation}`);
+      lines.push(`- Details: ${SITE_URL}/rules/${rule.family}/${rule.slug}`);
+      lines.push('');
+    }
   }
   return lines.join('\n');
 }
 
 export function renderPolicyMarkdown(): string {
+  const riskRows = RISK_AREAS.map((r) => `- \`${r.area}\` (priority ${r.priority}): ${r.description}`);
   return [
     '# Policy & Layer 1 Configuration',
     '',
@@ -416,17 +477,37 @@ export function renderPolicyMarkdown(): string {
     ENVIRONMENTS_TOML_EXAMPLE,
     '```',
     '',
+    '## Acceptance Tracking (`furet-suppress.toml`)',
+    '',
+    'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to evaluate without suppressions; corrupt files exit `2` and stale fingerprints emit warnings.',
+    '',
+    '```toml',
+    SUPPRESS_TOML_EXAMPLE,
+    '```',
+    '',
+    '## Deterministic Risk Areas',
+    '',
+    ...riskRows,
+    '',
     '## Layer 1 (Optional Clef 2)',
     '',
-    '- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables.',
-    '- Single request to `@cf/cloudflare/clef-2`, 10s hard timeout, zero retries, secret redaction before send.',
+    '- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables (unless `--no-model` is set).',
+    '- Single request to `@cf/cloudflare/clef-2` (zero data retention, secret-redacted payload capped at 4 KiB/file and 32 KiB total), 10s hard timeout, zero retries.',
+    '- Returns `needs_human` and per-finding `keep` / `drop` / `escalate` verdicts.',
     '- Missing keys, `--no-model`, or timeouts degrade cleanly to Layer 0 only.',
     '',
   ].join('\n');
 }
 
 export function renderCliMarkdown(): string {
-  const lines = ['# furet CLI Reference', '', `Binary: \`furet\` (crate \`furet-cli\` v${VERSION})`, '', '## Subcommands', ''];
+  const lines = [
+    '# furet CLI Reference',
+    '',
+    `Binary: \`furet\` (crate \`furet-cli\` v${VERSION}, Rust ${MSRV}+ / edition ${RUST_EDITION})`,
+    '',
+    '## Subcommands',
+    '',
+  ];
   for (const cmd of CLI_COMMANDS) {
     lines.push(`### \`${cmd.command}\``);
     lines.push('');
@@ -442,7 +523,12 @@ export function renderCliMarkdown(): string {
     lines.push(`- \`${exit.code}\`: ${exit.meaning}`);
   }
   lines.push('');
+  lines.push('## GitHub Actions (SARIF)', '', '```yaml', CI_SARIF_SNIPPET, '```', '');
   lines.push('## Report Contract (`furet.report/v1`)', '');
+  lines.push(
+    'In `review --output json`, `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`) is always present, and `suppressed` appears when `> 0`. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`.',
+    '',
+  );
   lines.push('```json', JSON.stringify(SAMPLE_REPORT_JSON, null, 2), '```', '');
   return lines.join('\n');
 }

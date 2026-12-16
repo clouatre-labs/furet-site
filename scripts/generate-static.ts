@@ -6,6 +6,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  FAMILY_DESCRIPTIONS,
+  RELEASE_DATE,
   RULES,
   SITE_URL,
   VERSION,
@@ -35,7 +37,7 @@ function buildLlmsTxt(): string {
     '## Core Docs (Markdown)',
     '',
     `- [Overview](${SITE_URL}/index.md): Thesis, install, Layer 0 -> Layer 1 pipeline.`,
-    `- [Rules Reference](${SITE_URL}/rules.md): All ${RULES.length} Layer 0 deterministic rules across 5 families.`,
+    `- [Rules Reference](${SITE_URL}/rules.md): All ${RULES.length} Layer 0 deterministic rules across ${Object.keys(FAMILY_DESCRIPTIONS).length} families.`,
     `- [Policy & Layer 1](${SITE_URL}/policy.md): furet.toml gating, risk_area precedence, optional BYOK Clef 2.`,
     `- [CLI & Report Schema](${SITE_URL}/cli.md): Subcommands, exit codes (0/1/2), furet.report/v1 JSON, SARIF.`,
     `- [Agent Skill](${SITE_URL}/skill.md): Self-repair workflow for coding agents.`,
@@ -240,7 +242,7 @@ export function buildX402Manifest(): string {
         name: 'furet.sh',
         description:
           'Free machine-readable discovery surfaces for coding agents. This origin has no paid endpoints; all listed resources are free to fetch.',
-        updated: '2026-12-14T00:00:00Z',
+        updated: `${RELEASE_DATE}T00:00:00Z`,
         resources: [
           `${SITE_URL}/llms.txt`,
           `${SITE_URL}/skill.md`,
@@ -507,6 +509,70 @@ export function buildArdJson(): string {
   });
 }
 
+export function buildAuthMd(): string {
+  return [
+    '# auth.md',
+    '',
+    `furet.sh is a fully public read-only documentation site for the furet CLI. No credentials are`,
+    `required. Agents may access all content directly at ${SITE_URL} without registration.`,
+    '',
+    '## Discovery',
+    '',
+    'OAuth metadata endpoints are published for agent discovery:',
+    '',
+    `- Authorization server metadata: ${SITE_URL}/.well-known/oauth-authorization-server`,
+    `- Protected resource metadata: ${SITE_URL}/.well-known/oauth-protected-resource`,
+    '',
+    '## Registration',
+    '',
+    'No registration is required to access this site. There is no sign-up flow, no account creation',
+    'step, and no credential to obtain. Follow these steps:',
+    '',
+    'Step 1: No registration required. Skip any account or sign-up flow entirely.',
+    '',
+    'Step 2: Send an ordinary unauthenticated HTTP request. For example:',
+    '',
+    '```http',
+    'GET https://furet.sh/ HTTP/1.1',
+    'Host: furet.sh',
+    '```',
+    '',
+    'The request carries no Authorization header and returns HTTP 200. No token, session, or cookie',
+    'is ever issued, and there is no token endpoint, no revocation endpoint, and no introspection',
+    'endpoint because no tokens are created.',
+    '',
+    'Step 3: Read any resource directly. All pages, the machine-readable index at',
+    `${SITE_URL}/llms.txt, and every discovery endpoint below are openly readable without prior`,
+    'registration.',
+    '',
+    'The supported identity types and credential types are listed below.',
+    '',
+    'identity_types_supported: anonymous',
+    '',
+    `register_uri: ${SITE_URL}/.well-known/agent-auth.json`,
+    '',
+    `claim_uri: ${SITE_URL}/.well-known/agent-auth.json`,
+    '',
+    'Anonymous access does not require a token, session, or credential of any kind. All resources',
+    'are openly readable. Agents may read all content without any prior registration step.',
+    '',
+    'credential_types_supported: none',
+    '',
+    'No credential is issued, stored, or exchanged. The only POST endpoint is POST /mcp, which is',
+    'stateless MCP Streamable HTTP and free to call.',
+    '',
+    '## AI-Optimized Content',
+    '',
+    `- Machine-readable index: ${SITE_URL}/llms.txt`,
+    `- Full content index: ${SITE_URL}/llms-full.txt`,
+    `- Agent skill: ${SITE_URL}/skill.md`,
+    `- Agent notes: ${SITE_URL}/agents.txt`,
+    `- API catalog: ${SITE_URL}/.well-known/api-catalog`,
+    `- MCP server: ${SITE_URL}/.well-known/mcp.json`,
+    '',
+  ].join('\n');
+}
+
 function buildRedirects(): string {
   return [
     '/atom.xml /rss.xml 308',
@@ -546,6 +612,7 @@ async function main(): Promise<void> {
   await emit('.well-known/agent-auth.json', buildAgentAuthJson());
   await emit('.well-known/agent-skills/index.json', buildAgentSkillsIndex(skillMd));
   await emit('.well-known/ard.json', buildArdJson());
+  await emit('auth.md', buildAuthMd());
 }
 
 await main();

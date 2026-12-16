@@ -16,7 +16,7 @@
   --amber: #f59e0b;
   --red: #ef4444;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 @media (prefers-color-scheme: light) {
@@ -32,8 +32,8 @@
     --border-strong: rgba(0, 0, 0, 0.16);
     --green: #166534;
     --sky: #075985;
-    --amber: #b45309;
-    --red: #dc2626;
+    --amber: #92400e;
+    --red: #b91c1c;
   }
 }
 
@@ -80,11 +80,31 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--surface);
+  color: var(--fg);
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  z-index: 100;
+}
+
+.skip-link:focus-visible {
+  left: 12px;
+  top: 12px;
+}
+
 code,
 pre,
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
 }
 
 .wrap {
@@ -499,6 +519,7 @@ tbody tr:last-child td {
 
 .rules-table {
   table-layout: fixed;
+  min-width: 580px;
 }
 
 .rules-table th:first-child,

@@ -3,29 +3,8 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CLI_COMMANDS, EXIT_CODES, SAMPLE_REPORT_JSON } from '../data/furet.ts';
+import { CI_SARIF_SNIPPET, CLI_COMMANDS, EXIT_CODES, MSRV, RUST_EDITION, SAMPLE_REPORT_JSON } from '../data/furet.ts';
 import { highlightJson } from '../lib/highlight.ts';
-
-const ciSnippet = `name: Code Review
-on:
-  pull_request:
-    branches: [main]
-
-permissions:
-  contents: read
-  security-events: write
-
-jobs:
-  furet:
-    runs-on: ubuntu-26.04-arm
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: cargo install furet-cli --locked
-      - run: >-
-          furet review --base origin/\${{ github.base_ref }}
-          --fail-on issue --no-model --output sarif > furet.sarif`;
 ---
 
 <BaseLayout
@@ -36,7 +15,8 @@ jobs:
 >
   <h1>CLI &amp; Report Contract</h1>
   <p class="lead">
-    Single Rust binary (<code>furet</code> from crate <code>furet-cli</code>) with text, JSON, and SARIF 2.1.0 outputs.
+    Single Rust binary (<code>furet</code> from crate <code>furet-cli</code>, Rust {MSRV}+ / edition {RUST_EDITION})
+    with text, JSON, and SARIF 2.1.0 outputs.
   </p>
 
   <h2>Subcommands</h2>
@@ -77,12 +57,14 @@ jobs:
   </div>
 
   <h2>GitHub Actions (SARIF)</h2>
-  <pre><code>{ciSnippet}</code></pre>
+  <pre tabindex="0"><code>{CI_SARIF_SNIPPET}</code></pre>
 
   <h2>JSON Envelope (furet.report/v1)</h2>
   <p class="muted">
-    <code>layer</code>, <code>verdict</code>, and <code>risk_area</code> appear on <code>review</code> (omitted on{' '}
-    <code>scan</code>); <code>needs_human</code> is present only when Layer 1 runs.
+    <code>layer</code>, <code>verdict</code>, <code>risk_area</code>, and <code>layer1</code> (
+    <code>status</code> + <code>rejected_drops</code>) appear on <code>review</code> (omitted on <code>scan</code>);{' '}
+    <code>suppressed</code> appears when <code>&gt; 0</code> and <code>needs_human</code> appears when Layer 1 runs.
+    SARIF emits <code>runs[0].properties.layer1Status</code> and <code>rejectedDrops</code>.
   </p>
-  <pre><code set:html={highlightJson(SAMPLE_REPORT_JSON)} /></pre>
+  <pre tabindex="0"><code set:html={highlightJson(SAMPLE_REPORT_JSON)} /></pre>
 </BaseLayout>

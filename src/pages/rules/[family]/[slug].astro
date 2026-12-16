@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { RULES, type RuleSpec } from '../../../data/furet.ts';
+import { RULES, SITE_URL, type RuleSpec } from '../../../data/furet.ts';
 
 export function getStaticPaths() {
   return RULES.map((rule) => ({
@@ -18,6 +18,7 @@ interface Props {
 
 const { rule } = Astro.props;
 const routePath = `/rules/${rule.family}/${rule.slug}`;
+const isSelfAuthority = rule.authority === `${SITE_URL}${routePath}`;
 ---
 
 <BaseLayout
@@ -45,11 +46,11 @@ const routePath = `/rules/${rule.family}/${rule.slug}`;
   <div class="split">
     <div>
       <div class="panel-label">Triggers {rule.id}</div>
-      <pre><code>{rule.badExample}</code></pre>
+      <pre tabindex="0"><code>{rule.badExample}</code></pre>
     </div>
     <div>
       <div class="panel-label">Recommended fix</div>
-      <pre><code>{rule.goodExample}</code></pre>
+      <pre tabindex="0"><code>{rule.goodExample}</code></pre>
     </div>
   </div>
 
@@ -58,8 +59,12 @@ const routePath = `/rules/${rule.family}/${rule.slug}`;
 
   <p class="mono muted">
     Authority:{' '}
-    <a href={rule.authority} rel={rule.externalAuthority ? 'noopener noreferrer' : undefined}>
-      {rule.authority}
-    </a>
+    {isSelfAuthority ? (
+      <span>furet.sh built-in</span>
+    ) : (
+      <a href={rule.authority} rel={rule.externalAuthority ? 'noopener noreferrer' : undefined}>
+        {rule.authority}
+      </a>
+    )}
   </p>
 </BaseLayout>
