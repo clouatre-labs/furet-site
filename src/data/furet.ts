@@ -22,7 +22,7 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.4.1';
+export const VERSION = '0.4.2';
 export const RELEASE_DATE = '2026-12-15';
 export const MSRV = '1.88';
 export const RUST_EDITION = '2024';
@@ -30,7 +30,11 @@ export const RUST_EDITION = '2024';
 export const INSTALL_COMMANDS = {
   homebrew: 'brew install clouatre-labs/tap/furet',
   cargo: 'cargo install furet-cli',
+  binary: 'curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-v0.4.2-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
 } as const;
+
+export const BINARY_ASSET = 'furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz';
+export const BINARY_URL = `https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/${BINARY_ASSET}`;
 
 export const FAMILY_DESCRIPTIONS: Record<RuleFamily, { title: string; description: string }> = {
   hygiene: {
@@ -135,11 +139,11 @@ export const RULES: RuleSpec[] = [
     slug: 'env-mismatch',
     severity: 'issue',
     confidence: 'certain',
-    applies: '.github/workflows/*.yml, .github/workflows/*.yaml (when .furet/environments.toml is configured)',
-    summary: 'Workflow uses an environment not declared in .furet/environments.toml.',
+    applies: '.github/workflows/*.yml, .github/workflows/*.yaml (when the [environments] table is configured in furet.toml)',
+    summary: 'Workflow uses an environment not declared in the [environments] table of furet.toml.',
     why: 'Deploying to an undeclared environment name bypasses protection rules, reviewers, and scoped secrets.',
-    badExample: 'environment: production  # undeclared in .furet/environments.toml',
-    goodExample: '# .furet/environments.toml: protected = ["production"]\nenvironment: production',
+    badExample: 'environment: production  # undeclared in the [environments] table of furet.toml',
+    goodExample: '# furet.toml\n# [environments]\n# protected = ["production"]\nenvironment: production',
     remediation: 'see the linked authority for the recommended fix',
     authority: 'https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments',
     externalAuthority: 'https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments',
@@ -278,7 +282,8 @@ needs_human_threshold = 0.65
 money = { verdict = "request_changes", min_severity = "warning" }
 auth  = { verdict = "request_changes", min_severity = "warning" }`;
 
-export const ENVIRONMENTS_TOML_EXAMPLE = `protected = ["production", "staging"]`;
+export const ENVIRONMENTS_TOML_EXAMPLE = `[environments]
+protected = ["production", "staging"]`;
 
 export const SUPPRESS_TOML_EXAMPLE = `[[findings]]
 fingerprint = "a1b2c3d4e5f60718"
@@ -300,7 +305,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: cargo install furet-cli --locked
+      - run: |
+          curl -fsSL -o furet.tar.gz https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz
+          echo "$(curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz.sha256)  furet.tar.gz" | sha256sum -c -
+          tar -xzf furet.tar.gz && sudo install furet-v0.4.2-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet
       - run: >-
           furet review --base origin/\${{ github.base_ref }}
           --fail-on issue --no-model --output sarif > furet.sarif`;
@@ -399,6 +407,7 @@ export function renderOverviewMarkdown(): string {
     '',
     '```sh',
     INSTALL_COMMANDS.homebrew,
+    INSTALL_COMMANDS.binary,
     INSTALL_COMMANDS.cargo,
     '```',
     '',
@@ -471,7 +480,7 @@ export function renderPolicyMarkdown(): string {
     POLICY_TOML_EXAMPLE,
     '```',
     '',
-    '## Protected Environments (`.furet/environments.toml`)',
+    '## Protected Environments (furet.toml `[environments]`)',
     '',
     '```toml',
     ENVIRONMENTS_TOML_EXAMPLE,
@@ -548,6 +557,7 @@ export function renderSkillMarkdown(): string {
     '',
     '```sh',
     'command -v furet || brew install clouatre-labs/tap/furet || cargo install furet-cli',
+    '# or use a prebuilt binary: curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-v0.4.2-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
     '```',
     '',
     '## 2. Run Machine-Readable Review',

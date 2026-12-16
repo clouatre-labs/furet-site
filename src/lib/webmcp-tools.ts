@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
-import { RULES, SITE_URL, findRuleById, type RuleFamily } from '../data/furet.ts';
+import { BINARY_ASSET, BINARY_URL, RULES, SITE_URL, findRuleById, type RuleFamily } from '../data/furet.ts';
 
 export interface WebMcpToolDescriptor {
   name: string;
@@ -71,7 +71,10 @@ export const WEBMCP_TOOLS: WebMcpToolDescriptor[] = [
       const outputFlag = sarif ? ' --output sarif > furet.sarif' : '';
       const yaml = [
         '- name: Install furet',
-        '  run: cargo install furet-cli --locked',
+        '  run: |',
+        `    curl -fsSL -o furet.tar.gz ${BINARY_URL}`,
+        `    echo "$(curl -fsSL ${BINARY_URL}.sha256)  furet.tar.gz" | sha256sum -c -`,
+        `    tar -xzf furet.tar.gz && sudo install ${BINARY_ASSET.replace(/\.tar\.gz$/, '')}/furet /usr/local/bin/furet`,
         '- name: Run deterministic review',
         `  run: furet review --base origin/\${{ github.base_ref }} --fail-on ${failOn} --no-model${outputFlag}`,
       ].join('\n');
