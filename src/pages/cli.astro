@@ -4,7 +4,7 @@
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CI_SARIF_SNIPPET, CLI_COMMANDS, EXIT_CODES, MSRV, RUST_EDITION, SAMPLE_REPORT_JSON } from '../data/furet.ts';
-import { highlightJson } from '../lib/highlight.ts';
+import { highlightJson, highlightYaml } from '../lib/highlight.ts';
 ---
 
 <BaseLayout
@@ -57,7 +57,7 @@ import { highlightJson } from '../lib/highlight.ts';
   </div>
 
   <h2>GitHub Actions (SARIF)</h2>
-  <pre tabindex="0"><code>{CI_SARIF_SNIPPET}</code></pre>
+  <pre tabindex="0"><code set:html={highlightYaml(CI_SARIF_SNIPPET)} /></pre>
 
   <h2>JSON Envelope (furet.report/v1)</h2>
   <p class="muted">

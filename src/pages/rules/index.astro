@@ -24,7 +24,7 @@ const families = Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[];
     const famRules = RULES.filter((r) => r.family === fam);
     return (
       <section id={fam}>
-        <h2>{fam}/ — {info.title}</h2>
+        <h2 class="family-heading">{info.title} <span class="family-prefix">{fam}/</span></h2>
         <p class="muted">{info.description}</p>
         <div class="table-container">
           <table class="rules-table">

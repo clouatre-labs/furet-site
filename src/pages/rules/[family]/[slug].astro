@@ -4,6 +4,7 @@
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { RULES, SITE_URL, type RuleSpec } from '../../../data/furet.ts';
+import { highlightSnippet } from '../../../lib/highlight.ts';
 
 export function getStaticPaths() {
   return RULES.map((rule) => ({
@@ -46,11 +47,11 @@ const isSelfAuthority = rule.authority === `${SITE_URL}${routePath}`;
   <div class="split">
     <div>
       <div class="panel-label">Triggers {rule.id}</div>
-      <pre tabindex="0"><code>{rule.badExample}</code></pre>
+      <pre tabindex="0"><code set:html={highlightSnippet(rule.badExample)} /></pre>
     </div>
     <div>
       <div class="panel-label">Recommended fix</div>
-      <pre tabindex="0"><code>{rule.goodExample}</code></pre>
+      <pre tabindex="0"><code set:html={highlightSnippet(rule.goodExample)} /></pre>
     </div>
   </div>
 

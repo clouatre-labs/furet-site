@@ -9,6 +9,7 @@ import {
   RISK_AREAS,
   SUPPRESS_TOML_EXAMPLE,
 } from '../data/furet.ts';
+import { highlightToml } from '../lib/highlight.ts';
 ---
 
 <BaseLayout
@@ -25,14 +26,14 @@ import {
   </p>
 
   <h2>Example furet.toml</h2>
-  <pre tabindex="0"><code>{POLICY_TOML_EXAMPLE}</code></pre>
+  <pre tabindex="0"><code set:html={highlightToml(POLICY_TOML_EXAMPLE)} /></pre>
 
   <h2>Protected Environments (.furet/environments.toml)</h2>
   <p class="muted">
     Used by <code>wf/env-mismatch</code> to flag undeclared workflow deployment environments. Missing or empty files
     are a clean no-op.
   </p>
-  <pre tabindex="0"><code>{ENVIRONMENTS_TOML_EXAMPLE}</code></pre>
+  <pre tabindex="0"><code set:html={highlightToml(ENVIRONMENTS_TOML_EXAMPLE)} /></pre>
 
   <h2>Acceptance Tracking (furet-suppress.toml)</h2>
   <p class="muted">
@@ -40,7 +41,7 @@ import {
     <code>fingerprint</code> + optional <code>reason</code>). Pass <code>--no-suppress</code> to ignore suppressions;
     corrupt files exit <code>2</code> and stale fingerprints emit warnings.
   </p>
-  <pre tabindex="0"><code>{SUPPRESS_TOML_EXAMPLE}</code></pre>
+  <pre tabindex="0"><code set:html={highlightToml(SUPPRESS_TOML_EXAMPLE)} /></pre>
 
   <h2>Deterministic Risk Areas</h2>
   <p class="muted">Evaluated in strict precedence order: <code>money &gt; auth &gt; ci &gt; data &gt; none</code>.</p>

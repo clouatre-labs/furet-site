@@ -522,6 +522,19 @@ tbody tr:last-child td {
   min-width: 580px;
 }
 
+.family-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.family-prefix {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .rules-table th:first-child,
 .rules-table td:first-child {
   width: 34%;
