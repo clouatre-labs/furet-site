@@ -74,19 +74,28 @@ export function highlightToml(toml: string): string {
     .join('\n');
 }
 
-function highlightYamlRest(rawEscaped: string): string {
-  return rawEscaped.replace(
-    /(\$\{\{[^}]+\}\}|(?:^|\s)--[a-z0-9-]+|(?<=^|\s)#.*$)/g,
-    (match) => {
-      if (match.startsWith('#')) {
-        return `<span class="hs-comment">${match}</span>`;
+function highlightYamlValue(rawEscaped: string): string {
+  const trimmed = rawEscaped.trim();
+  if (/^(?:&gt;-?|\|-?)$/.test(trimmed)) {
+    return rawEscaped.replace(trimmed, `<span class="hs-punct">${trimmed}</span>`);
+  }
+  const commentMatch = /^([\s\S]*?)(\s+#.*)$/.exec(rawEscaped);
+  const body = commentMatch ? commentMatch[1] : rawEscaped;
+  const comment = commentMatch ? `<span class="hs-comment">${commentMatch[2]}</span>` : '';
+
+  const highlightedBody = body.replace(
+    /(\$\{\{[^}]+\}\}|\[|\]|\b(?:true|false|\d+(?:\.\d+)?)\b|[^\s\[\]$]+|\$(?!\{\{))/g,
+    (token) => {
+      if (token === '[' || token === ']') {
+        return `<span class="hs-punct">${token}</span>`;
       }
-      if (match.startsWith(' --')) {
-        return ` <span class="hs-http">${match.slice(1)}</span>`;
+      if (token.startsWith('${{') || /^(?:true|false|\d+(?:\.\d+)?)$/.test(token)) {
+        return `<span class="hs-ok">${token}</span>`;
       }
-      return `<span class="hs-http">${match}</span>`;
+      return `<span class="hs-val">${token}</span>`;
     },
   );
+  return `${highlightedBody}${comment}`;
 }
 
 export function highlightYaml(yaml: string): string {
@@ -97,12 +106,13 @@ export function highlightYaml(yaml: string): string {
       if (/^\s*#/.test(line)) {
         return line.replace(/^(\s*)(#.*)$/, '$1<span class="hs-comment">$2</span>');
       }
-      const kv = /^(\s*(?:-\s+)?)([A-Za-z0-9_.-]+)(:)(.*)$/.exec(line);
+      const kv = /^(\s*)(-\s+)?([A-Za-z0-9_.-]+)(:)(.*)$/.exec(line);
       if (kv) {
-        const [, prefix, key, colon, rest] = kv;
-        return `${prefix}<span class="hs-key">${key}</span>${colon}${highlightYamlRest(rest)}`;
+        const [, indent, dash, key, colon, rest] = kv;
+        const dashHtml = dash ? '<span class="hs-punct">-</span> ' : '';
+        return `${indent}${dashHtml}<span class="hs-http">${key}</span><span class="hs-punct">${colon}</span>${highlightYamlValue(rest)}`;
       }
-      return highlightYamlRest(line);
+      return highlightYamlValue(line);
     })
     .join('\n');
 }
