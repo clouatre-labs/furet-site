@@ -444,7 +444,7 @@ export function renderRulesIndexMarkdown(): string {
   ];
   for (const fam of Object.keys(FAMILY_DESCRIPTIONS) as RuleFamily[]) {
     const info = FAMILY_DESCRIPTIONS[fam];
-    lines.push(`## ${fam}/ — ${info.title}`, '', info.description, '');
+    lines.push(`## ${info.title} (\`${fam}/\`)`, '', info.description, '');
     for (const rule of RULES.filter((r) => r.family === fam)) {
       lines.push(`### ${rule.id}`, '');
       lines.push(`- Severity: \`${rule.severity}\` | Confidence: \`${rule.confidence}\``);
