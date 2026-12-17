@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
+  BINARY_ASSET,
   CLI_COMMANDS,
   MSRV,
   RULES,
@@ -149,6 +150,27 @@ async function main(): Promise<void> {
     }
   }
 
+  // Release-asset drift: BINARY_ASSET must exist on the GitHub release for VERSION.
+  // Network-dependent; skipped (with a warning) when the API is unreachable.
+  try {
+    const res = await fetch(`https://api.github.com/repos/clouatre-labs/furet.sh/releases/tags/v${VERSION}`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'furet-site-verify-sync' },
+    });
+    if (res.status === 404) {
+      errors.push(`Release tag v${VERSION} not found on GitHub`);
+    } else if (res.ok) {
+      const release = (await res.json()) as { assets?: Array<{ name: string }> };
+      const names = new Set(release.assets?.map((a) => a.name) ?? []);
+      if (names.size > 0 && !names.has(BINARY_ASSET)) {
+        errors.push(
+          `BINARY_ASSET ${BINARY_ASSET} not in v${VERSION} release assets (${[...names].filter((n) => n.endsWith('.tar.gz') && !n.endsWith('.tar.gz.sha256')).join(', ')})`,
+        );
+      }
+    }
+  } catch (e) {
+    console.warn('verify-sync: GitHub API unreachable, skipped release-asset check', e);
+  }
+
   if (errors.length > 0) {
     console.error('Drift detected between furet-site and furet.sh:');
     for (const err of errors) {
@@ -158,7 +180,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `verify-sync OK (${localRoot ? 'local' : `remote ${UPSTREAM_REF}`} v${VERSION}, ${rustMetas.length} rules verified)`,
+    `verify-sync OK (${localRoot ? 'local' : `remote ${UPSTREAM_REF}`} v${VERSION}, ${rustMetas.length} rules verified, release assets checked)`,
   );
 }
 

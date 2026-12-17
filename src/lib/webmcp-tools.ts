@@ -72,9 +72,10 @@ export const WEBMCP_TOOLS: WebMcpToolDescriptor[] = [
       const yaml = [
         '- name: Install furet',
         '  run: |',
-        `    curl -fsSL -o furet.tar.gz ${BINARY_URL}`,
-        `    echo "$(curl -fsSL ${BINARY_URL}.sha256)  furet.tar.gz" | sha256sum -c -`,
-        `    tar -xzf furet.tar.gz && sudo install ${BINARY_ASSET.replace(/\.tar\.gz$/, '')}/furet /usr/local/bin/furet`,
+        `    curl -fsSL -O ${BINARY_URL}`,
+        `    curl -fsSL -O ${BINARY_URL}.sha256`,
+        `    sha256sum -c ${BINARY_ASSET}.sha256`,
+        `    tar -xzf ${BINARY_ASSET} && sudo install ${BINARY_ASSET.replace(/^furet-[\d.]+-/, 'furet-').replace(/\.tar\.gz$/, '')}/furet /usr/local/bin/furet`,
         '- name: Run deterministic review',
         `  run: furet review --base origin/\${{ github.base_ref }} --fail-on ${failOn} --no-model${outputFlag}`,
       ].join('\n');
