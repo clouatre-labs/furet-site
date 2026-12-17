@@ -22,19 +22,19 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.4.2';
-export const RELEASE_DATE = '2026-12-15';
+export const VERSION = '0.4.4';
+export const RELEASE_DATE = '2026-12-17';
 export const MSRV = '1.88';
 export const RUST_EDITION = '2024';
 
 export const INSTALL_COMMANDS = {
   homebrew: 'brew install clouatre-labs/tap/furet',
   cargo: 'cargo install furet-cli',
-  binary: 'curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-v0.4.2-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
+  binary: 'curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
 } as const;
 
-export const BINARY_ASSET = 'furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz';
-export const BINARY_URL = `https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/${BINARY_ASSET}`;
+export const BINARY_ASSET = 'furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz';
+export const BINARY_URL = `https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/${BINARY_ASSET}`;
 
 export const FAMILY_DESCRIPTIONS: Record<RuleFamily, { title: string; description: string }> = {
   hygiene: {
@@ -306,9 +306,11 @@ jobs:
         with:
           fetch-depth: 0
       - run: |
-          curl -fsSL -o furet.tar.gz https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz
-          echo "$(curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz.sha256)  furet.tar.gz" | sha256sum -c -
-          tar -xzf furet.tar.gz && sudo install furet-v0.4.2-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet
+          curl -fsSL -O https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL -O https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz.sha256
+          sha256sum -c furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz.sha256
+          tar -xzf furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet
+          rm -rf furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz* furet-x86_64-unknown-linux-gnu
       - run: >-
           furet review --base origin/\${{ github.base_ref }}
           --fail-on issue --no-model --output sarif > furet.sarif`;
@@ -557,7 +559,7 @@ export function renderSkillMarkdown(): string {
     '',
     '```sh',
     'command -v furet || brew install clouatre-labs/tap/furet || cargo install furet-cli',
-    '# or use a prebuilt binary: curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.2/furet-v0.4.2-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-v0.4.2-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
+    '# or use a prebuilt binary: curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
     '```',
     '',
     '## 2. Run Machine-Readable Review',
