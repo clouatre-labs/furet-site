@@ -14,7 +14,7 @@ import { highlightToml } from '../lib/highlight.ts';
 
 <BaseLayout
   title="Policy & Layer 1 — furet.sh"
-  description="Configure furet.toml thresholds, deterministic risk_area routing, .furet/environments.toml, and optional BYOK Clef 2 decision triage."
+  description="Configure furet.toml thresholds, deterministic risk_area routing, the [environments] table, and optional BYOK Clef 2 decision triage."
   markdownPath="/policy.md"
   canonicalPath="/policy"
 >
@@ -28,10 +28,10 @@ import { highlightToml } from '../lib/highlight.ts';
   <h2>Example furet.toml</h2>
   <pre tabindex="0"><code set:html={highlightToml(POLICY_TOML_EXAMPLE)} /></pre>
 
-  <h2>Protected Environments (.furet/environments.toml)</h2>
+  <h2>Protected Environments (furet.toml [environments])</h2>
   <p class="muted">
-    Used by <code>wf/env-mismatch</code> to flag undeclared workflow deployment environments. Missing or empty files
-    are a clean no-op.
+    Used by <code>wf/env-mismatch</code> to flag undeclared workflow deployment environments. Missing or empty
+    <code>[environments]</code> tables are a clean no-op.
   </p>
   <pre tabindex="0"><code set:html={highlightToml(ENVIRONMENTS_TOML_EXAMPLE)} /></pre>
 
