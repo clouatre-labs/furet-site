@@ -339,6 +339,10 @@ export function buildApiCatalog(): string {
 export function buildOauthAuthServer(): string {
   return jsonDoc({
     issuer: SITE_URL,
+    // Trailing slash: the isitagentready Poppy OAuth binding check compares
+    // `resource` against the origin normalized by URL parsing, which renders
+    // "https://furet.sh" as "https://furet.sh/".
+    resource: `${SITE_URL}/`,
     response_types_supported: [],
     events_supported: [],
     agent_auth: {
@@ -356,7 +360,7 @@ export function buildOauthAuthServer(): string {
 
 export function buildOauthProtectedResource(): string {
   return jsonDoc({
-    resource: SITE_URL,
+    resource: `${SITE_URL}/`,
     resource_name: 'furet.sh',
     authorization_servers: [SITE_URL],
     scopes_supported: ['public'],

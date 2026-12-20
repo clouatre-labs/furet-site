@@ -79,7 +79,9 @@ describe('isitagentready Level 5 artifacts', () => {
       scopes_supported: string[];
       bearer_methods_supported: string[];
     };
-    expect(pr.resource).toBe(SITE_URL);
+    // Trailing slash matches the URL-normalized origin the Poppy OAuth binding
+    // check compares against (isitagentready).
+    expect(pr.resource).toBe(`${SITE_URL}/`);
     expect(pr.authorization_servers).toEqual([SITE_URL]);
     expect(pr.scopes_supported).toEqual(['public']);
     expect(pr.bearer_methods_supported).toEqual(['header']);
