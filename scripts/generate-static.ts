@@ -382,29 +382,18 @@ export function buildAgentAuthJson(): string {
 }
 
 export function buildPoppyJson(): string {
+  // Website-only Poppy 1.0 shape: personal agents browse furet.sh as signed-out
+  // visitors. Listing apis[] would trigger OAuth binding validation demanding
+  // token/revocation endpoints this anonymous-only origin does not operate; the
+  // MCP transport and OpenAPI document stay discoverable via llms.txt, ard.json,
+  // and the api-catalog.
   return jsonDoc({
     protocol_version: '1.0',
     organization: {
       name: 'furet.sh',
       domain: 'furet.sh',
     },
-    apis: [
-      {
-        type: 'mcp',
-        url: `${SITE_URL}/mcp`,
-        description:
-          'Model Context Protocol server exposing the deterministic Layer 0 rule corpus: list_rules, get_rule, and get_doc.',
-      },
-      {
-        type: 'openapi',
-        url: `${SITE_URL}/openapi.json`,
-        description: 'OpenAPI description of every furet.sh endpoint.',
-      },
-    ],
     web: {},
-    auth: {
-      disabled: true,
-    },
   });
 }
 
