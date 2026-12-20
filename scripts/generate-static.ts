@@ -402,6 +402,9 @@ export function buildPoppyJson(): string {
       },
     ],
     web: {},
+    auth: {
+      disabled: true,
+    },
   });
 }
 
