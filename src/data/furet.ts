@@ -22,19 +22,19 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.4.6';
+export const VERSION = '0.5.0';
 export const RELEASE_DATE = '2026-12-20';
 export const MSRV = '1.88';
 export const RUST_EDITION = '2024';
 
+export const BINARY_ASSET = `furet-${VERSION}-x86_64-unknown-linux-gnu.tar.gz`;
+export const BINARY_URL = `https://github.com/clouatre-labs/furet.sh/releases/download/v${VERSION}/${BINARY_ASSET}`;
+
 export const INSTALL_COMMANDS = {
   homebrew: 'brew install clouatre-labs/tap/furet',
   cargo: 'cargo install furet-cli',
-  binary: 'curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.6/furet-0.4.6-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
+  binary: `curl -fsSL ${BINARY_URL} | tar -xz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet`,
 } as const;
-
-export const BINARY_ASSET = 'furet-0.4.6-x86_64-unknown-linux-gnu.tar.gz';
-export const BINARY_URL = `https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.6/${BINARY_ASSET}`;
 
 export const FAMILY_DESCRIPTIONS: Record<RuleFamily, { title: string; description: string }> = {
   hygiene: {
@@ -71,7 +71,7 @@ export const RULES: RuleSpec[] = [
     why: 'Large monolithic files slow down code review, hide unrelated changes, and increase merge conflicts.',
     badExample: '// src/engine.rs (401+ lines) — parser, validator, and HTTP client in one file',
     goodExample: '// Split into src/parser.rs, src/validator.rs, and src/client.rs (<= 400 lines each)',
-    remediation: 'split the file or record reviewed acceptance via furet review --record (furet-suppress.toml)',
+    remediation: 'split the file, or record it in furet-suppress.toml once reviewed',
     authority: `${SITE_URL}/rules/hygiene/oversize-file`,
   },
   {
@@ -224,7 +224,7 @@ export const RULES: RuleSpec[] = [
 export const CLI_COMMANDS = [
   {
     command: 'furet review [REFERENCE]',
-    description: 'Review a git diff (Layer 0 rules + optional Layer 1 Clef 2 decision model); defaults to working tree unless --base or --staged is passed.',
+    description: 'Review a git diff (Layer 0 rules + optional Layer 1 Clef 2 decision model); defaults to the working tree. --base alone diffs BASE...HEAD; REFERENCE requires --base (diffs BASE...REFERENCE); --staged conflicts with --base and REFERENCE.',
     flags: [
       '--base <BASE>',
       '--staged',
@@ -247,7 +247,7 @@ export const CLI_COMMANDS = [
   },
   {
     command: 'furet policy validate',
-    description: 'Validate and print the effective furet.toml policy configuration.',
+    description: 'Validate the policy file and print the effective configuration as JSON (warnings on stderr).',
     flags: ['--policy <PATH>'],
   },
   {
@@ -260,7 +260,7 @@ export const CLI_COMMANDS = [
 export const EXIT_CODES = [
   { code: '0', meaning: 'Clean or approve verdict with no findings at or above --fail-on.' },
   { code: '1', meaning: 'Findings at or above --fail-on, or verdict is request_changes or needs_human.' },
-  { code: '2', meaning: 'CLI usage, policy parse, or runtime/environment error.' },
+  { code: '2', meaning: 'CLI usage, policy, or runtime/environment error, including REFERENCE without --base, --staged with --base or REFERENCE, an invalid furet.toml, or a corrupt furet-suppress.toml on review.' },
 ];
 
 export const RISK_AREAS = [
@@ -289,31 +289,37 @@ export const SUPPRESS_TOML_EXAMPLE = `[[findings]]
 fingerprint = "a1b2c3d4e5f60718"
 reason = "Reviewed legacy workflow; tracked in #142"`;
 
-export const CI_SARIF_SNIPPET = `name: Code Review
+// Mirrors the furet.sh README "Run in CI" workflow.
+export const CI_SARIF_SNIPPET = `name: furet review
 on:
   pull_request:
-    branches: [main]
-
-permissions:
-  contents: read
-  security-events: write
-
+permissions: {}
 jobs:
-  furet:
+  review:
     runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+      security-events: write # upload-sarif
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - run: |
-          curl -fsSL -O https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz
-          curl -fsSL -O https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz.sha256
-          sha256sum -c furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz.sha256
-          tar -xzf furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet
-          rm -rf furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz* furet-x86_64-unknown-linux-gnu
-      - run: >-
-          furet review --base origin/\${{ github.base_ref }}
-          --fail-on issue --no-model --output sarif > furet.sarif`;
+      - name: furet review
+        env:
+          VERSION: ${VERSION}
+          BASE: origin/\${{ github.base_ref }}
+        run: |
+          asset="furet-\${VERSION}-aarch64-unknown-linux-gnu.tar.gz"
+          url="https://github.com/clouatre-labs/furet.sh/releases/download/v\${VERSION}/\${asset}"
+          (cd "$RUNNER_TEMP" && curl -fsSLO "$url" && curl -fsSLO "$url.sha256" \\
+            && sha256sum -c "$asset.sha256" && tar -xzf "$asset")
+          "$RUNNER_TEMP/furet-aarch64-unknown-linux-gnu/furet" review --base "$BASE" \\
+            --no-suppress --fail-on warning --output sarif > furet.sarif
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always()
+        with:
+          sarif_file: furet.sarif`;
 
 export const SAMPLE_REPORT_JSON = {
   schema: 'furet.report/v1',
@@ -488,9 +494,15 @@ export function renderPolicyMarkdown(): string {
     ENVIRONMENTS_TOML_EXAMPLE,
     '```',
     '',
+    'Used by `wf/env-mismatch`. A missing or empty `[environments]` table is a no-op; a wrong type or unknown key exits `2`.',
+    '',
     '## Acceptance Tracking (`furet-suppress.toml`)',
     '',
-    'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to evaluate without suppressions; corrupt files exit `2` and stale fingerprints emit warnings.',
+    'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to evaluate without suppressions; corrupt files exit `2`, and a whole-repo `furet scan` (no `--exclude`) reports stale fingerprints on stderr.',
+    '',
+    '`sec/hardcoded-secret` findings are never recorded or suppressed: remove the secret and rotate it.',
+    '',
+    'On pull requests, `furet-suppress.toml` and `furet.toml` are read from the PR head, so a PR could suppress its own findings or loosen the policy. In CI, pass `--no-suppress` and an explicit `--fail-on`, and protect both files with CODEOWNERS.',
     '',
     '```toml',
     SUPPRESS_TOML_EXAMPLE,
@@ -502,10 +514,12 @@ export function renderPolicyMarkdown(): string {
     '',
     '## Layer 1 (Optional Clef 2)',
     '',
-    '- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables (unless `--no-model` is set).',
-    '- Single request to `@cf/cloudflare/clef-2` (zero data retention, secret-redacted payload capped at 4 KiB/file and 32 KiB total), 10s hard timeout, zero retries.',
+    '- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables (unless `--no-model` is set), and runs only when Layer 0 leaves findings to judge.',
+    '- Single request to `@cf/cloudflare/clef-2` with each file\'s added lines and hunk headers, capped at 4 KiB/file and 32 KiB total, 10s hard timeout, zero retries.',
+    '- Redaction is best-effort, not a privacy boundary: Layer 0 secret patterns and PEM private-key blocks become `[redacted]`, but secrets the patterns miss (JSON-embedded, unquoted YAML, `.env` values) are sent verbatim. Pass `--no-model` for sensitive repos.',
+    '- Retention is governed by Cloudflare\'s Workers AI data usage policy (https://developers.cloudflare.com/workers-ai/platform/data-usage/), which states zero data retention for standard inference requests; furet does not control it.',
     '- Returns `needs_human` and per-finding `keep` / `drop` / `escalate` verdicts.',
-    '- Missing keys, `--no-model`, or timeouts degrade cleanly to Layer 0 only.',
+    '- Missing keys, `--no-model`, no findings, a timeout, or a malformed answer degrade to Layer 0 only and keep every finding; the stderr header reads `decision layer: skipped (no key)`, `skipped (--no-model)`, `skipped (no findings)`, or `failed (<reason>)`.',
     '',
   ].join('\n');
 }
@@ -534,10 +548,19 @@ export function renderCliMarkdown(): string {
     lines.push(`- \`${exit.code}\`: ${exit.meaning}`);
   }
   lines.push('');
-  lines.push('## GitHub Actions (SARIF)', '', '```yaml', CI_SARIF_SNIPPET, '```', '');
+  lines.push(
+    '## GitHub Actions (SARIF)',
+    '',
+    'No furet GitHub Action ships (removed in 0.5.0); download the release binary, verify its `.sha256` sidecar, and run `furet review` in a plain step. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as step `env` to enable Layer 1 (keyless by default).',
+    '',
+    '```yaml',
+    CI_SARIF_SNIPPET,
+    '```',
+    '',
+  );
   lines.push('## Report Contract (`furet.report/v1`)', '');
   lines.push(
-    'In `review --output json`, `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`) is always present, and `suppressed` appears when `> 0`. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`.',
+    'In `review --output json`, `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`) is always present, and `suppressed` appears when `> 0`. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`, plus `suppressed` when `> 0`.',
     '',
   );
   lines.push('```json', JSON.stringify(SAMPLE_REPORT_JSON, null, 2), '```', '');
@@ -559,7 +582,7 @@ export function renderSkillMarkdown(): string {
     '',
     '```sh',
     'command -v furet || brew install clouatre-labs/tap/furet || cargo install furet-cli',
-    '# or use a prebuilt binary: curl -fsSL https://github.com/clouatre-labs/furet.sh/releases/download/v0.4.4/furet-0.4.4-x86_64-unknown-linux-gnu.tar.gz | tar -xz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet',
+    `# or use a prebuilt binary: ${INSTALL_COMMANDS.binary}`,
     '```',
     '',
     '## 2. Run Machine-Readable Review',
@@ -570,7 +593,7 @@ export function renderSkillMarkdown(): string {
     '',
     '- Exit `0`: clean or approved.',
     '- Exit `1`: findings at or above `--fail-on` (or `request_changes` / `needs_human`).',
-    '- Exit `2`: CLI usage or policy error.',
+    '- Exit `2`: CLI usage, policy, or runtime error.',
     '',
     '## 3. Self-Repair Loop',
     '',
