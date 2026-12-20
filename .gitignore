@@ -19,4 +19,5 @@ dist/
 public/*
 !public/favicon.svg
 !public/favicon.png
+!public/favicon.ico
 !public/og.png
