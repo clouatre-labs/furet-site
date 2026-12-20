@@ -14,6 +14,7 @@ import {
   buildArdJson,
   buildOauthAuthServer,
   buildOauthProtectedResource,
+  buildPoppyJson,
 } from '../scripts/generate-static.ts';
 import { LINK_HEADER } from '../src/lib/headers.ts';
 
@@ -101,6 +102,24 @@ describe('isitagentready Level 5 artifacts', () => {
     const expected = createHash('sha256').update(skillMd, 'utf8').digest('hex');
     expect(skill?.digest).toBe(`sha256:${expected}`);
     expect(readFileSync(join(PUBLIC_DIR, 'skill.md'), 'utf8')).toBe(skillMd);
+  });
+
+  it('publishes a Poppy 1.0 manifest with an organization and at least one channel', () => {
+    const poppy = JSON.parse(buildPoppyJson()) as {
+      protocol_version: string;
+      organization: { name: string; domain: string };
+      apis: Array<{ type: string; url: string; description: string }>;
+      web: Record<string, never>;
+    };
+    expect(poppy.protocol_version).toBe('1.0');
+    expect(poppy.organization).toEqual({ name: 'furet.sh', domain: 'furet.sh' });
+    expect(poppy.apis.length).toBeGreaterThan(0);
+    expect(poppy.apis.every((a) => ['openapi', 'mcp'].includes(a.type))).toBe(true);
+    expect(poppy.apis.every((a) => a.url.startsWith('https://') && a.description.length > 0)).toBe(
+      true,
+    );
+    expect(poppy.web).toEqual({});
+    expect(readFileSync(join(PUBLIC_DIR, '.well-known/poppy.json'), 'utf8')).toBe(buildPoppyJson());
   });
 
   it('publishes ard.json with specVersion 0.91, a did:web host, and urn:air entries', () => {

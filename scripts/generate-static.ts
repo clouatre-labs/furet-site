@@ -381,6 +381,30 @@ export function buildAgentAuthJson(): string {
   });
 }
 
+export function buildPoppyJson(): string {
+  return jsonDoc({
+    protocol_version: '1.0',
+    organization: {
+      name: 'furet.sh',
+      domain: 'furet.sh',
+    },
+    apis: [
+      {
+        type: 'mcp',
+        url: `${SITE_URL}/mcp`,
+        description:
+          'Model Context Protocol server exposing the deterministic Layer 0 rule corpus: list_rules, get_rule, and get_doc.',
+      },
+      {
+        type: 'openapi',
+        url: `${SITE_URL}/openapi.json`,
+        description: 'OpenAPI description of every furet.sh endpoint.',
+      },
+    ],
+    web: {},
+  });
+}
+
 export function buildAgentSkillsIndex(skillMd: string): string {
   const digest = createHash('sha256').update(skillMd, 'utf8').digest('hex');
   const name = skillMd.match(/^name: (.+)$/m)?.[1] ?? '';
@@ -611,6 +635,7 @@ async function main(): Promise<void> {
   await emit('.well-known/oauth-authorization-server', buildOauthAuthServer());
   await emit('.well-known/oauth-protected-resource', buildOauthProtectedResource());
   await emit('.well-known/agent-auth.json', buildAgentAuthJson());
+  await emit('.well-known/poppy.json', buildPoppyJson());
   await emit('.well-known/agent-skills/index.json', buildAgentSkillsIndex(skillMd));
   await emit('.well-known/ard.json', buildArdJson());
   await emit('auth.md', buildAuthMd());
