@@ -79,9 +79,7 @@ describe('isitagentready Level 5 artifacts', () => {
       scopes_supported: string[];
       bearer_methods_supported: string[];
     };
-    // Trailing slash matches the URL-normalized origin the Poppy OAuth binding
-    // check compares against (isitagentready).
-    expect(pr.resource).toBe(`${SITE_URL}/`);
+    expect(pr.resource).toBe(SITE_URL);
     expect(pr.authorization_servers).toEqual([SITE_URL]);
     expect(pr.scopes_supported).toEqual(['public']);
     expect(pr.bearer_methods_supported).toEqual(['header']);
@@ -106,17 +104,19 @@ describe('isitagentready Level 5 artifacts', () => {
     expect(readFileSync(join(PUBLIC_DIR, 'skill.md'), 'utf8')).toBe(skillMd);
   });
 
-  it('publishes a Poppy 1.0 manifest with an organization and a channel', () => {
+  it('publishes a Poppy 0.3 manifest with an organization and apis', () => {
     const poppy = JSON.parse(buildPoppyJson()) as {
       protocol_version: string;
       organization: { name: string; domain: string };
-      apis?: unknown;
-      web: Record<string, never>;
+      apis: Array<{ type: string; url: string; description: string }>;
     };
-    expect(poppy.protocol_version).toBe('1.0');
+    expect(poppy.protocol_version).toBe('0.3');
     expect(poppy.organization).toEqual({ name: 'furet.sh', domain: 'furet.sh' });
-    expect(poppy.web).toEqual({});
-    expect(poppy.apis).toBeUndefined();
+    expect(poppy.apis.length).toBeGreaterThan(0);
+    expect(poppy.apis.every((a) => ['openapi', 'mcp'].includes(a.type))).toBe(true);
+    expect(poppy.apis.every((a) => a.url.startsWith('https://') && a.description.length > 0)).toBe(
+      true,
+    );
     expect(readFileSync(join(PUBLIC_DIR, '.well-known/poppy.json'), 'utf8')).toBe(buildPoppyJson());
   });
 

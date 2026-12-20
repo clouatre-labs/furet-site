@@ -339,10 +339,6 @@ export function buildApiCatalog(): string {
 export function buildOauthAuthServer(): string {
   return jsonDoc({
     issuer: SITE_URL,
-    // Trailing slash: the isitagentready Poppy OAuth binding check compares
-    // `resource` against the origin normalized by URL parsing, which renders
-    // "https://furet.sh" as "https://furet.sh/".
-    resource: `${SITE_URL}/`,
     response_types_supported: [],
     events_supported: [],
     agent_auth: {
@@ -360,7 +356,7 @@ export function buildOauthAuthServer(): string {
 
 export function buildOauthProtectedResource(): string {
   return jsonDoc({
-    resource: `${SITE_URL}/`,
+    resource: SITE_URL,
     resource_name: 'furet.sh',
     authorization_servers: [SITE_URL],
     scopes_supported: ['public'],
@@ -386,18 +382,31 @@ export function buildAgentAuthJson(): string {
 }
 
 export function buildPoppyJson(): string {
-  // Website-only Poppy 1.0 shape: personal agents browse furet.sh as signed-out
-  // visitors. Listing apis[] would trigger OAuth binding validation demanding
-  // token/revocation endpoints this anonymous-only origin does not operate; the
-  // MCP transport and OpenAPI document stay discoverable via llms.txt, ard.json,
-  // and the api-catalog.
+  // Poppy draft 0.3 shape, mirroring the clouatre.ca implementation
+  // (src/lib/x402-listing.ts buildPoppyDocument). The scanner's Poppy 1.0
+  // validation demands OAuth issuer binding (exact-match resource identifiers
+  // and token/revocation endpoints) that this anonymous-only origin cannot
+  // satisfy honestly; a 0.3 manifest yields "unableToCheck", not fail, which
+  // is the accepted posture documented in clouatre.ca docs/agent-readiness.md.
   return jsonDoc({
-    protocol_version: '1.0',
+    protocol_version: '0.3',
     organization: {
       name: 'furet.sh',
       domain: 'furet.sh',
     },
-    web: {},
+    apis: [
+      {
+        type: 'mcp',
+        url: `${SITE_URL}/mcp`,
+        description:
+          'Model Context Protocol server exposing the deterministic Layer 0 rule corpus: list_rules, get_rule, and get_doc.',
+      },
+      {
+        type: 'openapi',
+        url: `${SITE_URL}/openapi.json`,
+        description: 'OpenAPI description of every furet.sh endpoint.',
+      },
+    ],
   });
 }
 
