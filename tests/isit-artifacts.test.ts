@@ -104,21 +104,17 @@ describe('isitagentready Level 5 artifacts', () => {
     expect(readFileSync(join(PUBLIC_DIR, 'skill.md'), 'utf8')).toBe(skillMd);
   });
 
-  it('publishes a Poppy 1.0 manifest with an organization and at least one channel', () => {
+  it('publishes a Poppy 1.0 manifest with an organization and a channel', () => {
     const poppy = JSON.parse(buildPoppyJson()) as {
       protocol_version: string;
       organization: { name: string; domain: string };
-      apis: Array<{ type: string; url: string; description: string }>;
+      apis?: unknown;
       web: Record<string, never>;
     };
     expect(poppy.protocol_version).toBe('1.0');
     expect(poppy.organization).toEqual({ name: 'furet.sh', domain: 'furet.sh' });
-    expect(poppy.apis.length).toBeGreaterThan(0);
-    expect(poppy.apis.every((a) => ['openapi', 'mcp'].includes(a.type))).toBe(true);
-    expect(poppy.apis.every((a) => a.url.startsWith('https://') && a.description.length > 0)).toBe(
-      true,
-    );
     expect(poppy.web).toEqual({});
+    expect(poppy.apis).toBeUndefined();
     expect(readFileSync(join(PUBLIC_DIR, '.well-known/poppy.json'), 'utf8')).toBe(buildPoppyJson());
   });
 
