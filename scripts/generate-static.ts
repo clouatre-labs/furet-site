@@ -383,14 +383,15 @@ export function buildAgentAuthJson(): string {
 
 export function buildAgentSkillsIndex(skillMd: string): string {
   const digest = createHash('sha256').update(skillMd, 'utf8').digest('hex');
+  const name = skillMd.match(/^name: (.+)$/m)?.[1] ?? '';
+  const description = skillMd.match(/^description: (.+)$/m)?.[1] ?? '';
   return jsonDoc({
     $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
     skills: [
       {
-        name: 'furet_sh',
+        name,
         type: 'skill-md',
-        description:
-          'Self-repair workflow for coding agents using furet.sh deterministic Layer 0 rules: fetch rule docs, fix violations, and re-review locally.',
+        description,
         url: '/skill.md',
         digest: `sha256:${digest}`,
       },
