@@ -2,19 +2,20 @@
 /* SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs */
 
 :root {
-  --bg: #0a0a0a;
-  --surface: #111111;
-  --code-bg: #000000;
+  --bg: #11151c;
+  --surface: #161c26;
+  --code-bg: #0d1117;
   --thead-bg: rgba(255, 255, 255, 0.02);
   --fg: rgba(255, 255, 255, 0.92);
   --fg-secondary: rgba(255, 255, 255, 0.65);
   --muted: rgba(255, 255, 255, 0.48);
-  --border: rgba(255, 255, 255, 0.08);
+  --border: #2a3241;
   --border-strong: rgba(255, 255, 255, 0.16);
   --green: #22c55e;
   --sky: #38bdf8;
   --amber: #f59e0b;
   --red: #ef4444;
+  --brand-gradient: linear-gradient(90deg, #189bf0 0%, #9b5589 50%, #f04a4d 100%);
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -115,19 +116,31 @@ pre,
 }
 
 .site-header {
+  position: relative;
   border-bottom: 1px solid var(--border);
-  padding: 14px 0;
+  padding: 16px 0 14px;
+}
+
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--brand-gradient);
 }
 
 .header-inner {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--mono);
   font-weight: 700;
   font-size: 14px;
@@ -135,7 +148,17 @@ pre,
   letter-spacing: -0.02em;
 }
 
-.wordmark span {
+.wordmark:hover {
+  text-decoration: none;
+}
+
+.wordmark-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.wordmark-tld,
+.wordmark span .wordmark-tld {
   color: var(--green);
 }
 
