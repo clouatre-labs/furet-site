@@ -87,10 +87,15 @@ describe('isitagentready Level 5 artifacts', () => {
   it('publishes an agent-skills index whose digest equals sha256 of the emitted skill.md', () => {
     const index = JSON.parse(buildAgentSkillsIndex(skillMd)) as {
       $schema: string;
-      skills: Array<{ type: string; url: string; digest: string }>;
+      skills: Array<{ name: string; description: string; type: string; url: string; digest: string }>;
     };
     expect(index.$schema).toBe('https://schemas.agentskills.io/discovery/0.2.0/schema.json');
     const skill = index.skills[0];
+    const frontmatterName = skillMd.match(/^name: (.+)$/m)?.[1] ?? '';
+    const frontmatterDescription = skillMd.match(/^description: (.+)$/m)?.[1] ?? '';
+    expect(skill?.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    expect(skill?.name).toBe(frontmatterName);
+    expect(skill?.description).toBe(frontmatterDescription);
     expect(skill?.type).toBe('skill-md');
     expect(skill?.url).toBe('/skill.md');
     const expected = createHash('sha256').update(skillMd, 'utf8').digest('hex');
