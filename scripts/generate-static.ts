@@ -121,7 +121,7 @@ function buildWebMcpManifest(): string {
           },
           {
             name: 'generate_ci_snippet',
-            description: 'Generate a GitHub Actions workflow snippet running furet review or scan.',
+            description: 'Generate a GitHub Actions step running a checksum-verified furet review with --no-suppress and an explicit --fail-on.',
             readOnlyHint: true,
           },
         ],

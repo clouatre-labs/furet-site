@@ -19,6 +19,8 @@ describe('WebMCP tools', () => {
     const ci = (await snippet.execute({ failOn: 'warning', sarif: true })) as { yaml: string };
     expect(ci.yaml).toContain('--fail-on warning');
     expect(ci.yaml).toContain('--output sarif > furet.sarif');
+    expect(ci.yaml).toContain('--no-suppress');
+    expect(ci.yaml).toContain('sha256sum -c');
   });
 
   it('registers tools when document.modelContext is present and degrades when absent', () => {

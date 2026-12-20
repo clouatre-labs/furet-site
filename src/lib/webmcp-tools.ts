@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
-import { BINARY_ASSET, BINARY_URL, RULES, SITE_URL, findRuleById, type RuleFamily } from '../data/furet.ts';
+import { RULES, SITE_URL, VERSION, findRuleById, type RuleFamily } from '../data/furet.ts';
 
 export interface WebMcpToolDescriptor {
   name: string;
@@ -49,7 +49,7 @@ export const WEBMCP_TOOLS: WebMcpToolDescriptor[] = [
   },
   {
     name: 'generate_ci_snippet',
-    description: 'Generate a minimal GitHub Actions workflow step running furet review or scan with optional SARIF output.',
+    description: 'Generate a GitHub Actions step that downloads a checksum-verified furet release and runs furet review with --no-suppress, an explicit --fail-on, and optional SARIF output.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -70,14 +70,18 @@ export const WEBMCP_TOOLS: WebMcpToolDescriptor[] = [
       const sarif = input.sarif === true;
       const outputFlag = sarif ? ' --output sarif > furet.sarif' : '';
       const yaml = [
-        '- name: Install furet',
+        '# Mirrors the furet.sh README "Run in CI" step (ubuntu-26.04-arm runner).',
+        '- name: furet review',
+        '  env:',
+        `    VERSION: ${VERSION}`,
+        '    BASE: origin/${{ github.base_ref }}',
         '  run: |',
-        `    curl -fsSL -O ${BINARY_URL}`,
-        `    curl -fsSL -O ${BINARY_URL}.sha256`,
-        `    sha256sum -c ${BINARY_ASSET}.sha256`,
-        `    tar -xzf ${BINARY_ASSET} && sudo install ${BINARY_ASSET.replace(/^furet-[\d.]+-/, 'furet-').replace(/\.tar\.gz$/, '')}/furet /usr/local/bin/furet`,
-        '- name: Run deterministic review',
-        `  run: furet review --base origin/\${{ github.base_ref }} --fail-on ${failOn} --no-model${outputFlag}`,
+        '    asset="furet-${VERSION}-aarch64-unknown-linux-gnu.tar.gz"',
+        '    url="https://github.com/clouatre-labs/furet.sh/releases/download/v${VERSION}/${asset}"',
+        '    (cd "$RUNNER_TEMP" && curl -fsSLO "$url" && curl -fsSLO "$url.sha256" \\',
+        '      && sha256sum -c "$asset.sha256" && tar -xzf "$asset")',
+        '    "$RUNNER_TEMP/furet-aarch64-unknown-linux-gnu/furet" review --base "$BASE" \\',
+        `      --no-suppress --fail-on ${failOn}${outputFlag}`,
       ].join('\n');
       return { failOn, sarif, yaml };
     },
