@@ -22,7 +22,7 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.5.4';
+export const VERSION = '0.5.5';
 export const RELEASE_DATE = '2026-12-25';
 export const MSRV = '1.88';
 export const RUST_EDITION = '2024';
