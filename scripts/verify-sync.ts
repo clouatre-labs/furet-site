@@ -4,6 +4,11 @@
 /**
  * Verifies src/data/furet.ts against clouatre-labs/furet.sh (Cargo.toml + src/rules/*.rs)
  * so version, rule IDs, severities, confidences, and authority URLs never drift.
+ *
+ * Remote fetches prefer raw.githubusercontent.com; when the raw transport exhausts its
+ * attempts on a retryable status (but not 404), readSource falls back to the GitHub
+ * Contents API on api.github.com (a different backend from the raw Fastly edge).
+ * Authorization is sent only when one of FURET_TOKEN ?? GH_TOKEN ?? GITHUB_TOKEN is set.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -44,6 +49,8 @@ const UPSTREAM_REF = process.env.FURET_REF ?? 'main';
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_ATTEMPTS = 4;
 const MAX_RETRY_DELAY_MS = 5000;
+const CONTENTS_API_MAX_ATTEMPTS = 2;
+const API_SLEEP_MS = 1000;
 
 type Sleep = (ms: number) => Promise<void>;
 
@@ -82,7 +89,57 @@ export async function readSource(
     const retryAfterMs = retryAfterDelayMs(res.headers.get('Retry-After'));
     await sleep(retryAfterMs ?? backoffMs(attempt));
   }
-  throw new Error(`Failed to fetch ${url}: ${lastStatus} (after ${attempts} attempts)`);
+  if (lastStatus === 404) {
+    throw new Error(`Failed to fetch ${url}: ${lastStatus} (after ${attempts} attempts)`);
+  }
+  try {
+    return await fetchViaContentsApi(relPath, sleep);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(
+      `Failed to fetch ${url}: ${lastStatus} after ${attempts} attempts; Contents API: ${msg}`,
+    );
+  }
+}
+
+async function fetchViaContentsApi(relPath: string, sleep: Sleep): Promise<string> {
+  const url = `https://api.github.com/repos/clouatre-labs/furet.sh/contents/${relPath}?ref=${UPSTREAM_REF}`;
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github.raw',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'furet-site-verify-sync',
+  };
+  const token = process.env.FURET_TOKEN ?? process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  let attempts = 0;
+  let lastStatus: number | undefined;
+  for (let attempt = 1; attempt <= CONTENTS_API_MAX_ATTEMPTS; attempt++) {
+    attempts = attempt;
+    let res: Response;
+    try {
+      res = await fetch(url, { headers });
+    } catch (e) {
+      if (attempt < CONTENTS_API_MAX_ATTEMPTS) {
+        await sleep(API_SLEEP_MS);
+        continue;
+      }
+      throw new Error(`network error after ${attempts} attempts`, { cause: e });
+    }
+    if (res.ok) {
+      return res.text();
+    }
+    lastStatus = res.status;
+    if (res.status === 404) {
+      throw new Error(`Failed to fetch ${url}: 404 (after ${attempts} attempts)`);
+    }
+    if (!RETRYABLE_STATUSES.has(res.status) || res.status === 403 || attempt === CONTENTS_API_MAX_ATTEMPTS) {
+      break;
+    }
+    await sleep(API_SLEEP_MS);
+  }
+  throw new Error(`${lastStatus} after ${attempts} attempts`);
 }
 
 function backoffMs(attempt: number): number {

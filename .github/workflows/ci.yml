@@ -50,6 +50,7 @@ jobs:
       - run: bun run verify-sync
         env:
           FURET_REMOTE: '1'
+          GITHUB_TOKEN: ${{ github.token }}
       - run: bun run build
 
   # Single required aggregate check: add language jobs (build, test, lint) to
