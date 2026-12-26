@@ -19,7 +19,18 @@ import {
   renderPolicyMarkdown,
 } from '../src/data/furet.ts';
 
-const RULE_FILES = ['hygiene.rs', 'workflow.rs', 'secrets.rs', 'parsing.rs', 'numeric.rs'];
+// workflow rules live in a subdirectory since the #238 file split; mod.rs has no RuleMeta blocks
+const RULE_FILES = [
+  'hygiene.rs',
+  'secrets.rs',
+  'parsing.rs',
+  'numeric.rs',
+  'workflow/cron_window.rs',
+  'workflow/env_mismatch.rs',
+  'workflow/missing_permission.rs',
+  'workflow/pull_request_target.rs',
+  'workflow/removed_permissions.rs',
+];
 
 interface RustRuleMeta {
   id: string;
