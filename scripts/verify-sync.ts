@@ -41,17 +41,61 @@ interface RustRuleMeta {
 
 const UPSTREAM_REF = process.env.FURET_REF ?? 'main';
 
-async function readSource(relPath: string, localRoot: string | null): Promise<string> {
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_ATTEMPTS = 4;
+const MAX_RETRY_DELAY_MS = 5000;
+
+type Sleep = (ms: number) => Promise<void>;
+
+const defaultSleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function readSource(
+  relPath: string,
+  localRoot: string | null,
+  sleep: Sleep = defaultSleep,
+): Promise<string> {
   if (localRoot) {
     return readFileSync(join(localRoot, relPath), 'utf8');
   }
   const url = `https://raw.githubusercontent.com/clouatre-labs/furet.sh/${UPSTREAM_REF}/${relPath}`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  let attempts = 0;
+  let lastStatus: number | undefined;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    attempts = attempt;
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      if (attempt < MAX_ATTEMPTS) {
+        await sleep(backoffMs(attempt));
+        continue;
+      }
+      throw new Error(`Failed to fetch ${url} after ${attempts} attempts`, { cause: e });
+    }
+    if (res.ok) {
+      return res.text();
+    }
+    lastStatus = res.status;
+    if (!RETRYABLE_STATUSES.has(res.status) || attempt === MAX_ATTEMPTS) {
+      break;
+    }
+    const retryAfterMs = retryAfterDelayMs(res.headers.get('Retry-After'));
+    await sleep(retryAfterMs ?? backoffMs(attempt));
   }
-  return res.text();
+  throw new Error(`Failed to fetch ${url}: ${lastStatus} (after ${attempts} attempts)`);
 }
+
+function backoffMs(attempt: number): number {
+  return 1000 * 2 ** (attempt - 1);
+}
+
+function retryAfterDelayMs(header: string | null): number | null {
+  if (header === null) return null;
+  const seconds = Number(header);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.min(seconds * 1000, MAX_RETRY_DELAY_MS);
+}
+
 
 function parseRuleMetas(rustSrc: string): RustRuleMeta[] {
   const metas: RustRuleMeta[] = [];
@@ -195,4 +239,6 @@ async function main(): Promise<void> {
   );
 }
 
-await main();
+if (import.meta.main) {
+  await main();
+}
