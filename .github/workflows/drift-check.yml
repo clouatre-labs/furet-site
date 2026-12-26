@@ -23,6 +23,8 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run verify-sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   # A red scheduled run is easy to miss; the sync itself is manual prose
   # (#45), so turn drift into a tracked work item. Separate job: issues: write
