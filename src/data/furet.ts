@@ -22,9 +22,9 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.5.5';
+export const VERSION = '0.5.6';
 export const RELEASE_DATE = '2026-12-25';
-export const MSRV = '1.88';
+export const MSRV = '1.100';
 export const RUST_EDITION = '2024';
 
 export const BINARY_ASSET = `furet-${VERSION}-x86_64-unknown-linux-gnu.tar.gz`;
@@ -147,6 +147,21 @@ export const RULES: RuleSpec[] = [
     remediation: 'see the linked authority for the recommended fix',
     authority: 'https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments',
     externalAuthority: 'https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments',
+  },
+  {
+    id: 'wf/removed-permissions',
+    family: 'wf',
+    slug: 'removed-permissions',
+    severity: 'warning',
+    confidence: 'high',
+    applies: '.github/workflows/*.yml, .github/workflows/*.yaml (diff mode)',
+    summary: 'Diff removes a workflow permissions block or a granted scope.',
+    why: 'Removing least-privilege grants while privileged usage remains lets GITHUB_TOKEN fall back to broad repository defaults, expanding blast radius.',
+    badExample: '-    permissions:\n-      pull-requests: write\n     steps:\n       - run: gh pr merge 1',
+    goodExample: 'keep the permissions block, or reduce privileged usage in the same diff',
+    remediation: 'see the linked authority for the recommended fix',
+    authority: 'https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication',
+    externalAuthority: 'https://docs.github.com/actions/security-for-github-actions/security-guides/automatic-token-authentication',
   },
   {
     id: 'sec/hardcoded-secret',
