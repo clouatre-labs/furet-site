@@ -274,8 +274,8 @@ export const CLI_COMMANDS = [
 
 export const EXIT_CODES = [
   { code: '0', meaning: 'Clean or approve verdict with no findings at or above --fail-on.' },
-  { code: '1', meaning: 'Findings at or above --fail-on, or verdict is request_changes or needs_human.' },
-  { code: '2', meaning: 'CLI usage, policy, or runtime/environment error, including REFERENCE without --base, --staged with --base or REFERENCE, an invalid furet.toml, or a corrupt furet-suppress.toml on review.' },
+  { code: '1', meaning: 'Findings at or above --fail-on, or verdict is request_changes or needs_human (Layer 1 model answers are advisory and never gate).' },
+  { code: '2', meaning: 'CLI usage, policy, or runtime/environment error, including REFERENCE without --base, --staged with --base or REFERENCE, an invalid furet.toml, or a corrupt furet-suppress.toml on review or scan.' },
 ];
 
 export const RISK_AREAS = [
@@ -424,7 +424,7 @@ export function renderOverviewMarkdown(): string {
     '',
     `furet.sh is a local-first deterministic code review CLI in Rust (Apache-2.0, Rust ${MSRV}+ / edition ${RUST_EDITION}).`,
     `Layer 0 runs ${RULES.length} keyless offline rules across ${familyCount} families over git diffs and file trees.`,
-    'Layer 1 optionally runs one Clef 2 decision-model call via Cloudflare Workers AI (BYOK) and degrades cleanly to Layer 0 without keys.',
+    'Layer 1 optionally runs one Clef 2 decision-model call via Cloudflare Workers AI (BYOK) and degrades cleanly to Layer 0 without keys; its answers are advisory and never change the findings or the verdict.',
     '',
     '## Install',
     '',
@@ -513,7 +513,7 @@ export function renderPolicyMarkdown(): string {
     '',
     '## Acceptance Tracking (`furet-suppress.toml`)',
     '',
-    'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to evaluate without suppressions; corrupt files exit `2`, and a whole-repo `furet scan` (no `--exclude`) reports stale fingerprints on stderr.',
+    'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to evaluate without suppressions; a corrupt file fails both `review` and `scan` with exit `2`, an unknown top-level key warns on stderr and is ignored, and a whole-repo `furet scan` (no `--exclude`) reports stale fingerprints on stderr.',
     '',
     '`sec/hardcoded-secret` findings are never recorded or suppressed: remove the secret and rotate it.',
     '',
@@ -533,7 +533,7 @@ export function renderPolicyMarkdown(): string {
     '- Single request to `@cf/cloudflare/clef-2` with each file\'s added lines and hunk headers, capped at 4 KiB/file and 32 KiB total, 10s hard timeout, zero retries.',
     '- Redaction is best-effort, not a privacy boundary: Layer 0 secret patterns and PEM private-key blocks become `[redacted]`, but secrets the patterns miss (JSON-embedded, unquoted YAML, `.env` values) are sent verbatim. Pass `--no-model` for sensitive repos.',
     '- Retention is governed by Cloudflare\'s Workers AI data usage policy (https://developers.cloudflare.com/workers-ai/platform/data-usage/), which states zero data retention for standard inference requests; furet does not control it.',
-    '- Returns `needs_human` and per-finding `keep` / `drop` / `escalate` verdicts.',
+    '- Returns `needs_human` and per-finding `keep` / `drop` / `escalate` verdicts; Layer 1 is advisory — the model\'s answers are displayed and recorded but never change the findings or the verdict, so the model can never block the run (the verdict comes only from the deterministic `[risk]` rules).',
     '- Missing keys, `--no-model`, no findings, a timeout, or a malformed answer degrade to Layer 0 only and keep every finding; the stderr header reads `decision layer: skipped (no key)`, `skipped (--no-model)`, `skipped (no findings)`, or `failed (<reason>)`.',
     '',
   ].join('\n');
