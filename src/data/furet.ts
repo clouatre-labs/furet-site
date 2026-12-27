@@ -22,8 +22,8 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.5.7';
-export const RELEASE_DATE = '2026-12-26';
+export const VERSION = '0.6.0';
+export const RELEASE_DATE = '2026-12-27';
 export const MSRV = '1.100';
 export const RUST_EDITION = '2024';
 
@@ -210,7 +210,7 @@ export const RULES: RuleSpec[] = [
     id: 'num/percent-bounds',
     family: 'num',
     slug: 'percent-bounds',
-    severity: 'issue',
+    severity: 'suggestion',
     confidence: 'certain',
     applies: '.rs, .ts, .js, .sol',
     summary: 'Percent, basis-points, or rate value outside valid bounds.',
