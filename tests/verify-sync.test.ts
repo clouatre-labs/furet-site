@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import { afterEach, describe, expect, it } from 'bun:test';
-import { readSource } from '../scripts/verify-sync.ts';
+import { PROSE_ANCHORS, missingProseAnchors, readSource } from '../scripts/verify-sync.ts';
+import { EXIT_CODES, renderOverviewMarkdown, renderPolicyMarkdown } from '../src/data/furet.ts';
 
 const zeroSleep = () => Promise.resolve();
 
@@ -187,5 +188,49 @@ describe('readSource Contents API fallback', () => {
     expect(calls.filter((c) => c.url.includes('api.github.com')).length).toBe(1);
     expect(err.message).toContain('Contents API');
     expect(err.message).toContain('403');
+  });
+});
+
+describe('missingProseAnchors', () => {
+  const carriers = (): Record<string, string> => {
+    // Arrange: build the same carrier texts main() injects, via the real sources.
+    const carriers: Record<string, string> = {
+      'policy.md': renderPolicyMarkdown(),
+      'overview.md': renderOverviewMarkdown(),
+      'exit-code-1': EXIT_CODES.find((e) => e.code === '1')?.meaning ?? '',
+      'exit-code-2': EXIT_CODES.find((e) => e.code === '2')?.meaning ?? '',
+    };
+    for (const carrier of new Set(PROSE_ANCHORS.map((a) => a.carrier))) {
+      if (!(carrier in carriers)) {
+        carriers[carrier] = PROSE_ANCHORS.filter((a) => a.carrier === carrier)
+          .map((a) => `contains ${a.phrase} verbatim.`)
+          .join('\n');
+      }
+    }
+    return carriers;
+  };
+
+  it('returns [] when every carrier text contains its anchored phrases', () => {
+    // Arrange
+    const texts = carriers();
+
+    // Act
+    const missing = missingProseAnchors(texts);
+
+    // Assert
+    expect(missing).toEqual([]);
+  });
+
+  it('reports exactly the anchor whose phrase is absent from its carrier text', () => {
+    // Arrange: strip one phrase from its carrier.
+    const texts = carriers();
+    const anchor = PROSE_ANCHORS.find((a) => a.carrier === 'exit-code-2')!;
+    texts[anchor.carrier] = texts[anchor.carrier]!.replace(anchor.phrase, 'reworded beyond recognition');
+
+    // Act
+    const missing = missingProseAnchors(texts);
+
+    // Assert
+    expect(missing).toEqual([{ carrier: anchor.carrier, phrase: anchor.phrase }]);
   });
 });
