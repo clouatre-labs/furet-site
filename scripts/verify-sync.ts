@@ -20,7 +20,9 @@ import {
   RUST_EDITION,
   SAMPLE_REPORT_JSON,
   SUPPRESS_TOML_EXAMPLE,
+  EXIT_CODES,
   VERSION,
+  renderOverviewMarkdown,
   renderPolicyMarkdown,
 } from '../src/data/furet.ts';
 
@@ -140,6 +142,28 @@ async function fetchViaContentsApi(relPath: string, sleep: Sleep): Promise<strin
     await sleep(API_SLEEP_MS);
   }
   throw new Error(`${lastStatus} after ${attempts} attempts`);
+}
+
+// Anchored prose from the #82 corrections: if any phrase is removed or reworded,
+// verify-sync fails so the Drift Check workflow auto-files an issue.
+export const PROSE_ANCHORS: ReadonlyArray<{ carrier: string; phrase: string }> = [
+  { carrier: 'policy.md', phrase: 'an unknown top-level key warns on stderr and is ignored' },
+  { carrier: 'policy.md', phrase: 'fails both `review` and `scan`' },
+  { carrier: 'policy.md', phrase: 'advisory' },
+  { carrier: 'overview.md', phrase: 'advisory and never change the findings or the verdict' },
+  { carrier: 'exit-code-1', phrase: 'advisory and never gate' },
+  { carrier: 'exit-code-2', phrase: 'corrupt furet-suppress.toml on review or scan' },
+  { carrier: 'policy.html', phrase: 'unknown top-level' },
+  { carrier: 'policy.html', phrase: 'fails both' },
+];
+
+/**
+ * Pure helper: given the carrier texts, returns anchors whose phrase is absent.
+ */
+export function missingProseAnchors(
+  carriers: Readonly<Record<string, string>>,
+): Array<{ carrier: string; phrase: string }> {
+  return PROSE_ANCHORS.filter(({ carrier, phrase }) => !carriers[carrier]?.includes(phrase));
 }
 
 function backoffMs(attempt: number): number {
@@ -281,6 +305,17 @@ async function main(): Promise<void> {
     }
   } catch (e) {
     console.warn('verify-sync: GitHub API unreachable, skipped release-asset check', e);
+  }
+
+  const carriers: Record<string, string> = {
+    'policy.md': renderPolicyMarkdown(),
+    'overview.md': renderOverviewMarkdown(),
+    'exit-code-1': EXIT_CODES.find((e) => e.code === '1')?.meaning ?? '',
+    'exit-code-2': EXIT_CODES.find((e) => e.code === '2')?.meaning ?? '',
+    'policy.html': readFileSync(join(import.meta.dirname, '..', 'src', 'pages', 'policy.astro'), 'utf8'),
+  };
+  for (const { carrier, phrase } of missingProseAnchors(carriers)) {
+    errors.push(`Prose anchor missing in ${carrier}: "${phrase}"`);
   }
 
   if (errors.length > 0) {
