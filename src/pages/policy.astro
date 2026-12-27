@@ -39,7 +39,8 @@ import { highlightToml } from '../lib/highlight.ts';
   <p class="muted">
     Record accepted findings at the repo root with <code>furet review --record</code> (16-hex-char FNV-1a{' '}
     <code>fingerprint</code> + optional <code>reason</code>). Pass <code>--no-suppress</code> to ignore suppressions;
-    corrupt files exit <code>2</code>, and a whole-repo <code>furet scan</code> (no <code>--exclude</code>) reports
+    a corrupt file fails both <code>review</code> and <code>scan</code> with exit <code>2</code>, an unknown top-level
+    key warns on stderr and is ignored, and a whole-repo <code>furet scan</code> (no <code>--exclude</code>) reports
     stale fingerprints on stderr.
   </p>
   <p class="muted">
