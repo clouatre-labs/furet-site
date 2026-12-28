@@ -52,3 +52,25 @@ jobs:
           gh issue create --title "$title" --label docs --body "Drift Check failed: $RUN_URL
 
           Sync the site with furet.sh in a PR (see #45 for the shape), run \`bun run verify-sync\`, and close this issue from that PR."
+
+  # Same isolation as open-issue: issues: write, no checkout, no bun install.
+  close-issue:
+    name: Close Drift Issue
+    needs: verify-sync
+    if: success() && github.ref == 'refs/heads/main'
+    runs-on: ${{ github.event.repository.visibility == 'public' && 'ubuntu-26.04-arm' || 'oci-arm' }}
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Close the resolved drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: 'Site drift: verify-sync failed'
+        run: |
+          numbers="$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == env.TITLE) | .number')"
+          for number in $numbers; do
+            gh issue close "$number" --comment "Drift Check passed: $RUN_URL"
+          done
