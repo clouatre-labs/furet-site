@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import { afterEach, describe, expect, it } from 'bun:test';
-import { PROSE_ANCHORS, missingProseAnchors, readSource } from '../scripts/verify-sync.ts';
-import { EXIT_CODES, renderOverviewMarkdown, renderPolicyMarkdown } from '../src/data/furet.ts';
+import { readSource, resolveRef, unknownPolicyKeys } from '../scripts/verify-sync.ts';
 
 const zeroSleep = () => Promise.resolve();
 
@@ -45,7 +44,7 @@ describe('readSource remote fetch retry', () => {
     });
 
     // Act
-    const body = await readSource('Cargo.toml', null, zeroSleep);
+    const body = await readSource('Cargo.toml', null, 'main', zeroSleep);
 
     // Assert
     expect(body).toBe('rule source');
@@ -63,7 +62,7 @@ describe('readSource remote fetch retry', () => {
     });
 
     // Act
-    const err = (await readSource('Cargo.toml', null, zeroSleep).catch((e: unknown) => e)) as Error;
+    const err = (await readSource('Cargo.toml', null, 'main', zeroSleep).catch((e: unknown) => e)) as Error;
 
     // Assert
     expect(err).toBeInstanceOf(Error);
@@ -82,7 +81,7 @@ describe('readSource remote fetch retry', () => {
     const { calls } = stubFetch(async () => new Response('missing', { status: 404 }));
 
     // Act
-    const err = (await readSource('Cargo.toml', null, zeroSleep).catch((e: unknown) => e)) as Error;
+    const err = (await readSource('Cargo.toml', null, 'main', zeroSleep).catch((e: unknown) => e)) as Error;
 
     // Assert
     expect(err).toBeInstanceOf(Error);
@@ -108,7 +107,7 @@ describe('readSource remote fetch retry', () => {
     };
 
     // Act
-    const body = await readSource('Cargo.toml', null, sleep);
+    const body = await readSource('Cargo.toml', null, 'main', sleep);
 
     // Assert
     expect(body).toBe('ok body');
@@ -128,7 +127,7 @@ describe('readSource Contents API fallback', () => {
     });
 
     // Act
-    const body = await readSource('src/rules/secrets.rs', null, zeroSleep);
+    const body = await readSource('src/rules/secrets.rs', null, 'main', zeroSleep);
 
     // Assert
     expect(body).toBe('rule source via api');
@@ -144,7 +143,7 @@ describe('readSource Contents API fallback', () => {
     stubFetch(async () => new Response('unavailable', { status: 503 }));
 
     // Act
-    const err = (await readSource('Cargo.toml', null, zeroSleep).catch((e: unknown) => e)) as Error;
+    const err = (await readSource('Cargo.toml', null, 'main', zeroSleep).catch((e: unknown) => e)) as Error;
 
     // Assert
     expect(err.message).toBe(
@@ -162,7 +161,7 @@ describe('readSource Contents API fallback', () => {
     });
 
     // Act
-    const err = (await readSource('Cargo.toml', null, zeroSleep).catch((e: unknown) => e)) as Error;
+    const err = (await readSource('Cargo.toml', null, 'main', zeroSleep).catch((e: unknown) => e)) as Error;
 
     // Assert
     expect(calls.filter((c) => c.url.includes('api.github.com')).length).toBe(1);
@@ -182,7 +181,7 @@ describe('readSource Contents API fallback', () => {
     });
 
     // Act
-    const err = (await readSource('Cargo.toml', null, zeroSleep).catch((e: unknown) => e)) as Error;
+    const err = (await readSource('Cargo.toml', null, 'main', zeroSleep).catch((e: unknown) => e)) as Error;
 
     // Assert
     expect(calls.filter((c) => c.url.includes('api.github.com')).length).toBe(1);
@@ -191,46 +190,81 @@ describe('readSource Contents API fallback', () => {
   });
 });
 
-describe('missingProseAnchors', () => {
-  const carriers = (): Record<string, string> => {
-    // Arrange: build the same carrier texts main() injects, via the real sources.
-    const carriers: Record<string, string> = {
-      'policy.md': renderPolicyMarkdown(),
-      'overview.md': renderOverviewMarkdown(),
-      'exit-code-1': EXIT_CODES.find((e) => e.code === '1')?.meaning ?? '',
-      'exit-code-2': EXIT_CODES.find((e) => e.code === '2')?.meaning ?? '',
-    };
-    for (const carrier of new Set(PROSE_ANCHORS.map((a) => a.carrier))) {
-      if (!(carrier in carriers)) {
-        carriers[carrier] = PROSE_ANCHORS.filter((a) => a.carrier === carrier)
-          .map((a) => `contains ${a.phrase} verbatim.`)
-          .join('\n');
-      }
-    }
-    return carriers;
-  };
+describe('resolveRef', () => {
+  const realRef = process.env.FURET_REF;
 
-  it('returns [] when every carrier text contains its anchored phrases', () => {
-    // Arrange
-    const texts = carriers();
-
-    // Act
-    const missing = missingProseAnchors(texts);
-
-    // Assert
-    expect(missing).toEqual([]);
+  afterEach(() => {
+    if (realRef === undefined) delete process.env.FURET_REF;
+    else process.env.FURET_REF = realRef;
   });
 
-  it('reports exactly the anchor whose phrase is absent from its carrier text', () => {
-    // Arrange: strip one phrase from its carrier.
-    const texts = carriers();
-    const anchor = PROSE_ANCHORS.find((a) => a.carrier === 'exit-code-2')!;
-    texts[anchor.carrier] = texts[anchor.carrier]!.replace(anchor.phrase, 'reworded beyond recognition');
+  it('returns the tag of the latest release', async () => {
+    // Arrange
+    delete process.env.FURET_REF;
+    const { calls } = stubFetch(async () => new Response('{"tag_name":"v9.9.9"}', { status: 200 }));
 
     // Act
-    const missing = missingProseAnchors(texts);
+    const ref = await resolveRef(zeroSleep);
 
     // Assert
-    expect(missing).toEqual([{ carrier: anchor.carrier, phrase: anchor.phrase }]);
+    expect(ref).toBe('v9.9.9');
+    expect(calls.map((c) => c.url)).toEqual(['https://api.github.com/repos/clouatre-labs/furet.sh/releases/latest']);
+  });
+
+  it('returns FURET_REF without calling the API', async () => {
+    // Arrange
+    process.env.FURET_REF = 'my-branch';
+    const { calls } = stubFetch(async () => new Response('unused', { status: 500 }));
+
+    // Act
+    const ref = await resolveRef(zeroSleep);
+
+    // Assert
+    expect(ref).toBe('my-branch');
+    expect(calls.length).toBe(0);
+  });
+});
+
+describe('unknownPolicyKeys', () => {
+  const parseRs = `
+struct PolicyFile {
+    gate: GateTable,
+    risk: BTreeMap<String, Lenient<RiskTable>>,
+    #[serde(flatten)]
+    unknown: Unknown,
+}
+struct GateTable {
+    fail_on: Option<Lenient<Vec<Lenient<Severity>>>>,
+    #[serde(flatten)]
+    unknown: Unknown,
+}
+`;
+  const modRs = `
+pub struct RiskRule {
+    pub verdict: Verdict,
+    pub min_severity: Severity,
+}
+`;
+
+  it('returns [] when the parser declares every key', () => {
+    // Arrange
+    const toml = '[gate]\nfail_on = ["issue"]\n[risk]\nmoney = { verdict = "needs_human", min_severity = "info" }';
+
+    // Act
+    const unknown = unknownPolicyKeys(toml, parseRs, modRs);
+
+    // Assert
+    expect(unknown).toEqual([]);
+  });
+
+  it('reports undeclared keys, including a flattened catch-all name', () => {
+    // Arrange
+    const toml = '[gate]\nneeds_human_threshold = 0.65\nunknown = 1\n[risk]\nauth = { level = 1 }';
+
+    // Act
+    const unknown = unknownPolicyKeys(toml, parseRs, modRs);
+
+    // Assert
+    expect(unknown).toEqual(['gate.needs_human_threshold', 'gate.unknown', 'risk.auth.level']);
   });
 });
