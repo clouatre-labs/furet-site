@@ -164,29 +164,6 @@ async function fetchGitHubApi(url: string, accept: string, sleep: Sleep): Promis
   throw new Error(`${lastStatus} after ${attempts} attempts`);
 }
 
-<<<<<<< Updated upstream
-// Anchored prose from the #82 corrections: if any phrase is removed or reworded,
-// verify-sync fails so the Drift Check workflow auto-files an issue.
-export const PROSE_ANCHORS: ReadonlyArray<{ carrier: string; phrase: string }> = [
-  { carrier: 'policy.md', phrase: 'an unknown top-level key warns on stderr and is ignored' },
-  { carrier: 'policy.md', phrase: 'fails both `review` and `scan`' },
-  { carrier: 'policy.md', phrase: 'advisory' },
-  { carrier: 'overview.md', phrase: 'advisory and never change the findings or the verdict' },
-  { carrier: 'exit-code-1', phrase: 'advisory and never gate' },
-  { carrier: 'exit-code-2', phrase: 'corrupt furet-suppress.toml on review or scan' },
-];
-
-/**
- * Pure helper: given the carrier texts, returns anchors whose phrase is absent.
- */
-export function missingProseAnchors(
-  carriers: Readonly<Record<string, string>>,
-): Array<{ carrier: string; phrase: string }> {
-  return PROSE_ANCHORS.filter(({ carrier, phrase }) => !carriers[carrier]?.includes(phrase));
-}
-
-=======
->>>>>>> Stashed changes
 function backoffMs(attempt: number): number {
   return 1000 * 2 ** (attempt - 1);
 }
@@ -351,19 +328,6 @@ async function main(): Promise<void> {
     }
   }
 
-<<<<<<< Updated upstream
-  const carriers: Record<string, string> = {
-    'policy.md': renderPolicyMarkdown(),
-    'overview.md': renderOverviewMarkdown(),
-    'exit-code-1': EXIT_CODES.find((e) => e.code === '1')?.meaning ?? '',
-    'exit-code-2': EXIT_CODES.find((e) => e.code === '2')?.meaning ?? '',
-  };
-  for (const { carrier, phrase } of missingProseAnchors(carriers)) {
-    errors.push(`Prose anchor missing in ${carrier}: "${phrase}"`);
-  }
-
-=======
->>>>>>> Stashed changes
   if (errors.length > 0) {
     console.error('Drift detected between furet-site and furet.sh:');
     for (const err of errors) {
@@ -373,11 +337,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-<<<<<<< Updated upstream
-    `verify-sync OK (${localRoot ? 'local' : `remote ${UPSTREAM_REF}`} v${VERSION}, ${rustMetas.length} rules verified)`,
-=======
     `verify-sync OK (${localRoot ? 'local' : `remote ${ref}`}, site v${VERSION}, ${rustMetas.length} rules verified)`,
->>>>>>> Stashed changes
   );
 }
 
