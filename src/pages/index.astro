@@ -51,9 +51,12 @@ const agentPrompt = 'Read https://furet.sh/skill.md and review this branch with 
     <h2 class="label" id="quickstart-label">Quickstart</h2>
     <pre tabindex="0"><span class="hs-prompt">$</span>{INSTALL_COMMANDS.homebrew}  <span class="hs-comment"># or: {INSTALL_COMMANDS.cargo}</span>
 <span class="hs-prompt">$</span>furet review <span class="hs-flag">--base</span> main
-
+decision layer: skipped (no key)
 <span class="hs-err">issue</span>  <span class="hs-key">wf/pull-request-target</span>  .github/workflows/ci.yml:10
-<span class="hs-ok">verdict: approve</span> <span class="hs-comment">(exit 1 via --fail-on issue)</span></pre>
+  workflow triggers on pull_request_target and checks out PR-head code ...
+  fix: see the linked authority for the recommended fix
+
+1 finding(s): issue=1   <span class="hs-comment"># exit 1</span></pre>
 
     <details>
       <summary>furet.report/v1 (json)</summary>
@@ -62,7 +65,7 @@ const agentPrompt = 'Read https://furet.sh/skill.md and review this branch with 
 
     <p class="caption">
       // Layer 0 runs offline with zero keys; set <code>CLOUDFLARE_API_TOKEN</code> +{' '}
-      <code>CLOUDFLARE_ACCOUNT_ID</code> for optional Layer 1 Clef 2 triage.
+      <code>CLOUDFLARE_ACCOUNT_ID</code> for the optional advisory Clef 2 decision call.
     </p>
   </section>
 

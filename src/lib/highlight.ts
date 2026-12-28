@@ -9,6 +9,11 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** Renders prose with `backtick` spans as escaped HTML with <code> elements. */
+export function inlineCode(text: string): string {
+  return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
 export function highlightJson(obj: unknown): string {
   const json = escapeHtml(JSON.stringify(obj, null, 2));
   return json.replace(

@@ -10,7 +10,8 @@
 # install: bun install
 # dev:     bun run dev
 # check:   bun run check
-# test:    bun test
+# test:    bun run test
+# sync:    bun run verify-sync
 # build:   bun run build
 # lint:    actionlint && zizmor --min-severity medium .github/workflows && bunx markdownlint-cli2 '**/*.md' && uvx reuse lint
 ```
@@ -38,7 +39,7 @@
 ## Read before editing
 
 - `CONTRIBUTING.md`: commits, branches, PR flow.
-- `docs/REPO-STANDARDS.md`: repo-specific artifacts and post-clone checklist; shared baseline in `clouatre-labs/.github`.
+- `docs/REPO-STANDARDS.md`: repo-specific artifacts; shared baseline in `clouatre-labs/.github`.
 
 ## Issues and pull requests
 

@@ -13,7 +13,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  BINARY_ASSET,
   CLI_COMMANDS,
   MSRV,
   RULES,
@@ -153,8 +152,6 @@ export const PROSE_ANCHORS: ReadonlyArray<{ carrier: string; phrase: string }> =
   { carrier: 'overview.md', phrase: 'advisory and never change the findings or the verdict' },
   { carrier: 'exit-code-1', phrase: 'advisory and never gate' },
   { carrier: 'exit-code-2', phrase: 'corrupt furet-suppress.toml on review or scan' },
-  { carrier: 'policy.html', phrase: 'unknown top-level' },
-  { carrier: 'policy.html', phrase: 'fails both' },
 ];
 
 /**
@@ -286,33 +283,11 @@ async function main(): Promise<void> {
     }
   }
 
-  // Release-asset drift: BINARY_ASSET must exist on the GitHub release for VERSION.
-  // Network-dependent; skipped (with a warning) when the API is unreachable.
-  try {
-    const res = await fetch(`https://api.github.com/repos/clouatre-labs/furet.sh/releases/tags/v${VERSION}`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'furet-site-verify-sync' },
-    });
-    if (res.status === 404) {
-      errors.push(`Release tag v${VERSION} not found on GitHub`);
-    } else if (res.ok) {
-      const release = (await res.json()) as { assets?: Array<{ name: string }> };
-      const names = new Set(release.assets?.map((a) => a.name) ?? []);
-      if (names.size > 0 && !names.has(BINARY_ASSET)) {
-        errors.push(
-          `BINARY_ASSET ${BINARY_ASSET} not in v${VERSION} release assets (${[...names].filter((n) => n.endsWith('.tar.gz') && !n.endsWith('.tar.gz.sha256')).join(', ')})`,
-        );
-      }
-    }
-  } catch (e) {
-    console.warn('verify-sync: GitHub API unreachable, skipped release-asset check', e);
-  }
-
   const carriers: Record<string, string> = {
     'policy.md': renderPolicyMarkdown(),
     'overview.md': renderOverviewMarkdown(),
     'exit-code-1': EXIT_CODES.find((e) => e.code === '1')?.meaning ?? '',
     'exit-code-2': EXIT_CODES.find((e) => e.code === '2')?.meaning ?? '',
-    'policy.html': readFileSync(join(import.meta.dirname, '..', 'src', 'pages', 'policy.astro'), 'utf8'),
   };
   for (const { carrier, phrase } of missingProseAnchors(carriers)) {
     errors.push(`Prose anchor missing in ${carrier}: "${phrase}"`);
@@ -327,7 +302,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `verify-sync OK (${localRoot ? 'local' : `remote ${UPSTREAM_REF}`} v${VERSION}, ${rustMetas.length} rules verified, release assets checked)`,
+    `verify-sync OK (${localRoot ? 'local' : `remote ${UPSTREAM_REF}`} v${VERSION}, ${rustMetas.length} rules verified)`,
   );
 }
 

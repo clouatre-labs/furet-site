@@ -14,7 +14,7 @@ export interface Env {
 const ROOT_MANIFEST = {
   name: 'furet.sh',
   url: SITE_URL,
-  description: `Local-first deterministic code review CLI in Rust with ${RULES.length} keyless Layer 0 rules and optional Clef 2 decision triage.`,
+  description: `Local-first deterministic code review CLI in Rust with ${RULES.length} keyless Layer 0 rules and an optional advisory Clef 2 decision call.`,
   endpoints: {
     llmsTxt: `${SITE_URL}/llms.txt`,
     llmsFullTxt: `${SITE_URL}/llms-full.txt`,
@@ -31,9 +31,9 @@ const ROOT_MANIFEST = {
 
 const SEARCH_DOC = `# Search for Agents
 
-\`https://furet.sh/.well-known/search\` describes how to search furet.sh content. There is no
-query API; all surfaces are public Markdown and JSON documents an agent can fetch and index
-locally.
+\`https://furet.sh/.well-known/search?q=<terms>\` returns the top 5 matching Markdown sections;
+without \`q\` it returns this page. All surfaces are also public Markdown and JSON documents an
+agent can fetch and index locally.
 
 ## Usage
 

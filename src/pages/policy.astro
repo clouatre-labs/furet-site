@@ -4,25 +4,29 @@
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
+  ENVIRONMENTS_NOTE,
   ENVIRONMENTS_TOML_EXAMPLE,
+  LAYER1_DEGRADE,
+  LAYER1_REDACTION,
+  POLICY_LOAD_ORDER,
   POLICY_TOML_EXAMPLE,
   RISK_AREAS,
+  SUPPRESS_NOTES,
   SUPPRESS_TOML_EXAMPLE,
 } from '../data/furet.ts';
-import { highlightToml } from '../lib/highlight.ts';
+import { highlightToml, inlineCode } from '../lib/highlight.ts';
 ---
 
 <BaseLayout
   title="Policy & Layer 1 — furet.sh"
-  description="Configure furet.toml thresholds, deterministic risk_area routing, the [environments] table, and optional BYOK Clef 2 decision triage."
+  description="Configure furet.toml thresholds, deterministic risk_area routing, the [environments] table, and the optional advisory BYOK Clef 2 decision call."
   markdownPath="/policy.md"
   canonicalPath="/policy"
 >
   <h1>Policy &amp; Layer 1</h1>
   <p class="lead">
     Policy-is-code via <code>furet.toml</code> replaces brittle prompt tuning with versioned thresholds and
-    deterministic risk routing. Load order: <code>--policy &lt;PATH&gt;</code> &gt; repo-root{' '}
-    <code>furet.toml</code> &gt; built-in defaults (no merge).
+    deterministic risk routing. <Fragment set:html={inlineCode(POLICY_LOAD_ORDER)} />
   </p>
 
   <h2>Example furet.toml</h2>
@@ -30,27 +34,13 @@ import { highlightToml } from '../lib/highlight.ts';
 
   <h2>Protected Environments (furet.toml [environments])</h2>
   <p class="muted">
-    Used by <code>wf/env-mismatch</code> to flag undeclared workflow deployment environments. A missing or empty
-    <code>[environments]</code> table is a no-op; a wrong type or unknown key exits <code>2</code>.
+    Used by <code>wf/env-mismatch</code> to flag undeclared workflow deployment environments.{' '}
+    <Fragment set:html={inlineCode(ENVIRONMENTS_NOTE)} />
   </p>
   <pre tabindex="0"><code set:html={highlightToml(ENVIRONMENTS_TOML_EXAMPLE)} /></pre>
 
   <h2>Acceptance Tracking (furet-suppress.toml)</h2>
-  <p class="muted">
-    Record accepted findings at the repo root with <code>furet review --record</code> (16-hex-char FNV-1a{' '}
-    <code>fingerprint</code> + optional <code>reason</code>). Pass <code>--no-suppress</code> to ignore suppressions;
-    a corrupt file fails both <code>review</code> and <code>scan</code> with exit <code>2</code>, an unknown top-level
-    key warns on stderr and is ignored, and a whole-repo <code>furet scan</code> (no <code>--exclude</code>) reports
-    stale fingerprints on stderr.
-  </p>
-  <p class="muted">
-    <code>sec/hardcoded-secret</code> findings are never recorded or suppressed: remove the secret and rotate it.
-  </p>
-  <p class="muted">
-    On pull requests, <code>furet-suppress.toml</code> and <code>furet.toml</code> are read from the PR head, so a PR
-    could suppress its own findings or loosen the policy. In CI, pass <code>--no-suppress</code> and an explicit{' '}
-    <code>--fail-on</code>, and protect both files with CODEOWNERS.
-  </p>
+  {SUPPRESS_NOTES.map((note) => <p class="muted" set:html={inlineCode(note)} />)}
   <pre tabindex="0"><code set:html={highlightToml(SUPPRESS_TOML_EXAMPLE)} /></pre>
 
   <h2>Deterministic Risk Areas</h2>
@@ -80,20 +70,14 @@ import { highlightToml } from '../lib/highlight.ts';
   <p>
     When both <code>CLOUDFLARE_API_TOKEN</code> and <code>CLOUDFLARE_ACCOUNT_ID</code> are present,{' '}
     <code>--no-model</code> is not set, and Layer 0 leaves findings to judge, <code>furet review</code> makes a single
-    10-second request to <code>@cf/cloudflare/clef-2</code> with each file's added lines and hunk headers (capped at 4
+    10-second request to <code>@cf/cloudflare/clef-2</code> with the findings and each file's path, hunk headers, and added lines (capped at 4
     KiB/file and 32 KiB total), returning <code>needs_human</code> and per-finding <code>keep</code> /{' '}
     <code>drop</code> / <code>escalate</code> verdicts.
   </p>
   <p>
-    Redaction is best-effort, not a privacy boundary: Layer 0 secret patterns and PEM private-key blocks become{' '}
-    <code>[redacted]</code>, but secrets the patterns miss (JSON-embedded, unquoted YAML, <code>.env</code> values)
-    are sent verbatim. Pass <code>--no-model</code> for sensitive repos. Retention is governed by Cloudflare's{' '}
+    <Fragment set:html={inlineCode(LAYER1_REDACTION)} /> Retention is governed by Cloudflare's{' '}
     <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/">Workers AI data usage policy</a>,
     which states zero data retention for standard inference requests; furet does not control it.
   </p>
-  <p class="muted">
-    Missing keys, <code>--no-model</code>, no findings, a timeout, or a malformed answer degrade to Layer 0 only and
-    keep every finding; the stderr header reads <code>decision layer: skipped (no key)</code>,{' '}
-    <code>skipped (--no-model)</code>, <code>skipped (no findings)</code>, or <code>failed (&lt;reason&gt;)</code>.
-  </p>
+  <p class="muted" set:html={inlineCode(LAYER1_DEGRADE)} />
 </BaseLayout>
