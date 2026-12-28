@@ -71,6 +71,7 @@ export const WEBMCP_TOOLS: WebMcpToolDescriptor[] = [
       const outputFlag = sarif ? ' --output sarif > furet.sarif' : '';
       const yaml = [
         '# Mirrors the furet.sh README "Run in CI" step (ubuntu-26.04-arm runner).',
+        '# Requires a pull_request trigger and actions/checkout with fetch-depth: 0.',
         '- name: furet review',
         '  env:',
         `    VERSION: ${VERSION}`,

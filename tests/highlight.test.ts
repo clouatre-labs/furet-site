@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright © 2026 clouatre-labs
 
 import { describe, expect, it } from 'bun:test';
-import { highlightSnippet, highlightToml, highlightYaml } from '../src/lib/highlight.ts';
+import { highlightSnippet, highlightToml, highlightYaml, inlineCode } from '../src/lib/highlight.ts';
 
 describe('highlightToml', () => {
   it('highlights section headers, keys, strings, numbers, and comments', () => {
@@ -88,5 +88,29 @@ describe('highlightSnippet', () => {
 
     // Assert
     expect(out).toBe('Result&lt;Config&gt;');
+  });
+});
+
+describe('inlineCode', () => {
+  it('turns backtick spans into code elements', () => {
+    // Arrange
+    const input = 'run `furet scan` now';
+
+    // Act
+    const out = inlineCode(input);
+
+    // Assert
+    expect(out).toBe('run <code>furet scan</code> now');
+  });
+
+  it('escapes HTML inside and outside code spans', () => {
+    // Arrange
+    const input = 'a > b `--policy <PATH>`';
+
+    // Act
+    const out = inlineCode(input);
+
+    // Assert
+    expect(out).toBe('a &gt; b <code>--policy &lt;PATH&gt;</code>');
   });
 });

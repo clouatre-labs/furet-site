@@ -18,7 +18,8 @@ Official website and agent-ready documentation for [furet.sh](https://furet.sh) 
 bun install
 bun run dev
 bun run check
-bun test
+bun run test
+bun run verify-sync
 bun run build
 ```
 

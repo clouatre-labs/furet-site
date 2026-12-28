@@ -27,13 +27,9 @@ export const RELEASE_DATE = '2026-12-27';
 export const MSRV = '1.100';
 export const RUST_EDITION = '2024';
 
-export const BINARY_ASSET = `furet-${VERSION}-x86_64-unknown-linux-gnu.tar.gz`;
-export const BINARY_URL = `https://github.com/clouatre-labs/furet.sh/releases/download/v${VERSION}/${BINARY_ASSET}`;
-
 export const INSTALL_COMMANDS = {
   homebrew: 'brew install clouatre-labs/tap/furet',
   cargo: 'cargo install furet-cli',
-  binary: `curl -fsSL ${BINARY_URL} | tar -xz && sudo install furet-x86_64-unknown-linux-gnu/furet /usr/local/bin/furet`,
 } as const;
 
 export const FAMILY_DESCRIPTIONS: Record<RuleFamily, { title: string; description: string }> = {
@@ -66,9 +62,9 @@ export const RULES: RuleSpec[] = [
     slug: 'oversize-file',
     severity: 'suggestion',
     confidence: 'certain',
-    applies: 'Non-generated, non-data files (> 400 lines; skips .json, .jsonc, .lock, .patch, .diff, .svg, *.min.*)',
+    applies: 'Non-generated text files over 400 lines (skips .json, .jsonc, .lock, .patch, .diff, .svg, *.min.*)',
     summary: 'File exceeds the oversize line threshold (400 lines).',
-    why: 'Large monolithic files slow down code review, hide unrelated changes, and increase merge conflicts.',
+    why: 'Large monolithic files slow down code review, hide unrelated changes, and increase merge conflicts. `review` flags it only when the change creates the file over 400 lines or pushes it past; `scan` flags every oversize file.',
     badExample: '// src/engine.rs (401+ lines) — parser, validator, and HTTP client in one file',
     goodExample: '// Split into src/parser.rs, src/validator.rs, and src/client.rs (<= 400 lines each)',
     remediation: 'split the file, or record it in furet-suppress.toml once reviewed',
@@ -96,7 +92,7 @@ export const RULES: RuleSpec[] = [
     confidence: 'certain',
     applies: '.github/workflows/*.yml, .github/workflows/*.yaml',
     summary: 'Workflow uses gh pr or gh api without a least-privilege permissions block.',
-    why: 'Without explicit permissions, GITHUB_TOKEN inherits broad repository defaults, expanding blast radius.',
+    why: 'Without explicit permissions, GITHUB_TOKEN inherits broad repository defaults, expanding blast radius. `gh api` and read-only `gh pr` subcommands pass under any permissions block; `gh pr` writes need a write scope.',
     badExample: 'name: positive\non: push\njobs:\n  triage:\n    runs-on: ubuntu-26.04-arm\n    steps:\n      - run: gh pr merge --auto "$PR"',
     goodExample: 'permissions:\n  contents: read\n  pull-requests: write',
     remediation: 'see the linked authority for the recommended fix',
@@ -125,7 +121,7 @@ export const RULES: RuleSpec[] = [
     severity: 'warning',
     confidence: 'medium',
     applies: '.github/workflows/*.yml, .github/workflows/*.yaml',
-    summary: 'Scheduled cron expression has invalid fields or sets both day-of-month and day-of-week.',
+    summary: 'Scheduled cron expression does not have 5 fields or restricts both day-of-month and day-of-week.',
     why: 'Cron expressions with != 5 fields or non-wildcard day-of-month and day-of-week together (OR semantics in standard cron) rarely fire as authors expect.',
     badExample: 'on:\n  schedule:\n    - cron: "0 0 1 * 1"',
     goodExample: 'on:\n  schedule:\n    - cron: "0 0 1 * *"',
@@ -169,7 +165,7 @@ export const RULES: RuleSpec[] = [
     slug: 'hardcoded-secret',
     severity: 'issue',
     confidence: 'high',
-    applies: 'All non-test, non-fixture files',
+    applies: 'All files except paths with a tests, fixtures, or lots directory component',
     summary: 'Hardcoded credential (API key, password, or token) detected.',
     why: 'Committed secrets persist in git history and are harvested within seconds of pushing to public or shared remotes.',
     badExample: 'const config = {\n  apiKey: "sk-live-abcdefghij1234567890",\n};',
@@ -184,7 +180,7 @@ export const RULES: RuleSpec[] = [
     slug: 'fail-open-cast',
     severity: 'suggestion',
     confidence: 'medium',
-    applies: '.rs, .ts, .mts, .cts, .js, .mjs',
+    applies: '.rs, .ts, .tsx, .mts, .cts, .js, .mjs, .py',
     summary: 'Parsing failure silently falls back to a default value.',
     why: 'Swallowing parse errors with unwrap_or_default(), silent catch blocks, or nullish casts hides malformed input and causes silent misconfiguration.',
     badExample: 'pub fn load(s: &str) -> Config {\n    let cfg: Config = serde_json::from_str(s).unwrap_or_default();\n    cfg\n}',
@@ -198,7 +194,7 @@ export const RULES: RuleSpec[] = [
     slug: 'unknown-to-permissive',
     severity: 'warning',
     confidence: 'medium',
-    applies: '.rs, .ts, .mts, .cts, .js, .mjs',
+    applies: '.rs, .ts, .tsx, .mts, .cts, .js, .mjs, .py',
     summary: 'Unknown or unrecognized input maps to an enabled or live state.',
     why: 'Fallback arms (_ => true, default: return true) near a parse or validation call fail open when schemas drift.',
     badExample: 'function isEnabled(raw: string): boolean {\n  const mode = JSON.parse(raw);\n  switch (mode) {\n    case "strict": return true;\n    default: return true;\n  }\n}',
@@ -214,7 +210,7 @@ export const RULES: RuleSpec[] = [
     confidence: 'certain',
     applies: '.rs, .ts, .js, .sol',
     summary: 'Percent, basis-points, or rate value outside valid bounds.',
-    why: 'Confusing 0.05 (5%) with 5 or 500 bps causes 100x fee, slippage, or rate-limit bugs.',
+    why: 'Confusing 0.05 (5%) with 5 or 500 bps causes 100x fee, slippage, or rate-limit bugs. Basis points above 10000 are reported as `issue`.',
     badExample: 'pub fn fee_cap() -> i64 {\n    let max_fee_bps = 15_000;\n    max_fee_bps\n}',
     goodExample: 'pub fn fee_cap() -> i64 {\n    let max_fee_bps = 500;\n    max_fee_bps\n}',
     remediation: 'check the units and bounds of the constant; see the linked authority',
@@ -279,8 +275,8 @@ export const EXIT_CODES = [
 ];
 
 export const RISK_AREAS = [
-  { area: 'money', priority: 1, description: 'Exact tokens: pay, payment(s), payout(s), charge, refund, wei, billing, invoice, stripe, ledger.' },
-  { area: 'auth', priority: 2, description: 'Exact tokens: auth, oauth, jwt, rbac, acl, credential(s), session(s).' },
+  { area: 'money', priority: 1, description: 'Exact tokens in changed paths or added lines: pay, payment(s), payout(s), charge, refund, wei, billing, invoice, stripe, ledger.' },
+  { area: 'auth', priority: 2, description: 'Exact tokens in changed paths or added lines: auth, oauth, jwt, rbac, acl, credential(s), session(s).' },
   { area: 'ci', priority: 3, description: 'Changed paths starting with .github/workflows/.' },
   { area: 'data', priority: 4, description: 'Path tokens: migration(s), schema(s), database, or .sql files.' },
   { area: 'none', priority: 5, description: 'Default low-risk surface when no higher risk area matches.' },
@@ -291,7 +287,6 @@ version = 1
 
 [gate]
 fail_on = ["issue"]
-needs_human_threshold = 0.65
 
 [risk]
 money = { verdict = "request_changes", min_severity = "warning" }
@@ -303,6 +298,31 @@ protected = ["production", "staging"]`;
 export const SUPPRESS_TOML_EXAMPLE = `[[findings]]
 fingerprint = "a1b2c3d4e5f60718"
 reason = "Reviewed legacy workflow; tracked in #142"`;
+
+// Prose shared by the Astro pages and the Markdown renderers (inline code in backticks).
+export const POLICY_LOAD_ORDER =
+  'Load order: `--policy <PATH>` > repo-root `furet.toml` > built-in defaults (no merge). The defaults are `fail_on = ["issue"]`, and `request_changes` for `money` and `auth` findings at `warning` or above; those two `[risk]` rules stay unless a file redefines them.';
+
+export const ENVIRONMENTS_NOTE =
+  'A missing or empty `[environments]` table is a no-op; a wrong type or unknown key exits `2`.';
+
+export const SUPPRESS_NOTES = [
+  'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to ignore suppressions; a corrupt file fails both `review` and `scan` with exit `2`, an unknown top-level key warns on stderr and is ignored, and a whole-repo `furet scan` (no `--exclude`) reports stale fingerprints on stderr.',
+  '`sec/hardcoded-secret` findings are never recorded or suppressed: remove the secret and rotate it.',
+  'On pull requests, `furet-suppress.toml` and `furet.toml` are read from the PR head, so a PR could suppress its own findings or loosen the policy. In CI, pass `--no-suppress` and an explicit `--fail-on`, and protect both files with CODEOWNERS.',
+];
+
+export const LAYER1_REDACTION =
+  'Redaction is best-effort, not a privacy boundary: Layer 0 secret patterns and PEM private-key blocks become `[redacted]`, but secrets the patterns miss (JSON-embedded, unquoted YAML, `.env` values) are sent verbatim. Pass `--no-model` for sensitive repos.';
+
+export const LAYER1_DEGRADE =
+  'Missing keys, `--no-model`, no findings, a timeout, or a malformed answer degrade to Layer 0 only and keep every finding; the text report header reads `decision layer: skipped (no key)`, `skipped (--no-model)`, `skipped (no findings)`, or `failed (<reason>)` (a failure also warns on stderr).';
+
+export const CI_NOTE =
+  'No furet GitHub Action ships; download the release binary, verify its `.sha256` sidecar, and run `furet review` in a plain step. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as step `env` to enable Layer 1 (keyless by default).';
+
+export const REPORT_CONTRACT =
+  '`review --output json` adds `layer`, `verdict`, `risk_area`, and `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`); `needs_human` appears when Layer 1 ran and `suppressed` when `> 0`. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`, plus `suppressed` when `> 0`.';
 
 // Mirrors the furet.sh README "Run in CI" workflow.
 export const CI_SARIF_SNIPPET = `name: furet review
@@ -430,7 +450,6 @@ export function renderOverviewMarkdown(): string {
     '',
     '```sh',
     INSTALL_COMMANDS.homebrew,
-    INSTALL_COMMANDS.binary,
     INSTALL_COMMANDS.cargo,
     '```',
     '',
@@ -494,8 +513,8 @@ export function renderPolicyMarkdown(): string {
   return [
     '# Policy & Layer 1 Configuration',
     '',
-    'Policy-is-code via `furet.toml` defines gating thresholds and deterministic `risk_area` precedence (`money > auth > ci > data > none`).',
-    'Load order: `--policy <PATH>` > repo-root `furet.toml` > built-in defaults (no merge).',
+    'Policy-as-code via `furet.toml` sets the fail-on severity and per-`risk_area` verdict rules; `risk_area` precedence (`money > auth > ci > data > none`) is built in.',
+    POLICY_LOAD_ORDER,
     '',
     '## Example `furet.toml`',
     '',
@@ -509,16 +528,11 @@ export function renderPolicyMarkdown(): string {
     ENVIRONMENTS_TOML_EXAMPLE,
     '```',
     '',
-    'Used by `wf/env-mismatch`. A missing or empty `[environments]` table is a no-op; a wrong type or unknown key exits `2`.',
+    `Used by \`wf/env-mismatch\`. ${ENVIRONMENTS_NOTE}`,
     '',
     '## Acceptance Tracking (`furet-suppress.toml`)',
     '',
-    'Record accepted findings at the repo root with `furet review --record` (16-hex-char FNV-1a `fingerprint` + optional `reason`). Pass `--no-suppress` to evaluate without suppressions; a corrupt file fails both `review` and `scan` with exit `2`, an unknown top-level key warns on stderr and is ignored, and a whole-repo `furet scan` (no `--exclude`) reports stale fingerprints on stderr.',
-    '',
-    '`sec/hardcoded-secret` findings are never recorded or suppressed: remove the secret and rotate it.',
-    '',
-    'On pull requests, `furet-suppress.toml` and `furet.toml` are read from the PR head, so a PR could suppress its own findings or loosen the policy. In CI, pass `--no-suppress` and an explicit `--fail-on`, and protect both files with CODEOWNERS.',
-    '',
+    ...SUPPRESS_NOTES.flatMap((note) => [note, '']),
     '```toml',
     SUPPRESS_TOML_EXAMPLE,
     '```',
@@ -530,11 +544,11 @@ export function renderPolicyMarkdown(): string {
     '## Layer 1 (Optional Clef 2)',
     '',
     '- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables (unless `--no-model` is set), and runs only when Layer 0 leaves findings to judge.',
-    '- Single request to `@cf/cloudflare/clef-2` with each file\'s added lines and hunk headers, capped at 4 KiB/file and 32 KiB total, 10s hard timeout, zero retries.',
-    '- Redaction is best-effort, not a privacy boundary: Layer 0 secret patterns and PEM private-key blocks become `[redacted]`, but secrets the patterns miss (JSON-embedded, unquoted YAML, `.env` values) are sent verbatim. Pass `--no-model` for sensitive repos.',
+    '- Single request to `@cf/cloudflare/clef-2` with the findings and each file\'s path, hunk headers, and added lines, capped at 4 KiB/file and 32 KiB total, 10s hard timeout, zero retries.',
+    `- ${LAYER1_REDACTION}`,
     '- Retention is governed by Cloudflare\'s Workers AI data usage policy (https://developers.cloudflare.com/workers-ai/platform/data-usage/), which states zero data retention for standard inference requests; furet does not control it.',
     '- Returns `needs_human` and per-finding `keep` / `drop` / `escalate` verdicts; Layer 1 is advisory — the model\'s answers are displayed and recorded but never change the findings or the verdict, so the model can never block the run (the verdict comes only from the deterministic `[risk]` rules).',
-    '- Missing keys, `--no-model`, no findings, a timeout, or a malformed answer degrade to Layer 0 only and keep every finding; the stderr header reads `decision layer: skipped (no key)`, `skipped (--no-model)`, `skipped (no findings)`, or `failed (<reason>)`.',
+    `- ${LAYER1_DEGRADE}`,
     '',
   ].join('\n');
 }
@@ -566,7 +580,7 @@ export function renderCliMarkdown(): string {
   lines.push(
     '## GitHub Actions (SARIF)',
     '',
-    'No furet GitHub Action ships (removed in 0.5.0); download the release binary, verify its `.sha256` sidecar, and run `furet review` in a plain step. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as step `env` to enable Layer 1 (keyless by default).',
+    CI_NOTE,
     '',
     '```yaml',
     CI_SARIF_SNIPPET,
@@ -574,10 +588,7 @@ export function renderCliMarkdown(): string {
     '',
   );
   lines.push('## Report Contract (`furet.report/v1`)', '');
-  lines.push(
-    'In `review --output json`, `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`) is always present, and `suppressed` appears when `> 0`. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`, plus `suppressed` when `> 0`.',
-    '',
-  );
+  lines.push(REPORT_CONTRACT, '');
   lines.push('```json', JSON.stringify(SAMPLE_REPORT_JSON, null, 2), '```', '');
   return lines.join('\n');
 }
@@ -597,7 +608,7 @@ export function renderSkillMarkdown(): string {
     '',
     '```sh',
     'command -v furet || brew install clouatre-labs/tap/furet || cargo install furet-cli',
-    `# or use a prebuilt binary: ${INSTALL_COMMANDS.binary}`,
+    `# prebuilt binaries: ${REPO_URL}/releases`,
     '```',
     '',
     '## 2. Run Machine-Readable Review',
@@ -614,7 +625,7 @@ export function renderSkillMarkdown(): string {
     '',
     '1. Parse `findings[]` in the `furet.report/v1` JSON output.',
     '2. Inspect `rule_id`, `file`, `line`, `message`, `remediation`, and `authority`.',
-    '3. Apply the minimal fix at `file:line` and re-run `furet review --base main --no-model --output json` until exit code `0`.',
+    '3. Apply the minimal fix at `file:line`, commit it (`--base` diffs `main...HEAD`, so uncommitted edits are not reviewed), and re-run `furet review --base main --no-model --output json` until exit code `0`.',
     '',
   ].join('\n');
 }

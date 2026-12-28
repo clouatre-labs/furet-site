@@ -496,10 +496,10 @@ export function buildArdJson(): string {
         displayName: 'Policy & Layer 1 guide',
         type: 'text/markdown',
         url: `${SITE_URL}/policy.md`,
-        description: 'furet.toml gating configuration, risk_area precedence, and optional BYOK Clef 2 decision triage',
+        description: 'furet.toml gating configuration, risk_area precedence, and the optional advisory BYOK Clef 2 decision call',
         representativeQueries: [
           'How do I configure furet.toml policy gating?',
-          'When does furet escalate to Clef 2 triage?',
+          'When does furet call Clef 2?',
         ],
       },
       {

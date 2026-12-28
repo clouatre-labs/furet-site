@@ -4,7 +4,7 @@
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { RULES, SITE_URL, type RuleSpec } from '../../../data/furet.ts';
-import { highlightSnippet } from '../../../lib/highlight.ts';
+import { highlightSnippet, inlineCode } from '../../../lib/highlight.ts';
 
 export function getStaticPaths() {
   return RULES.map((rule) => ({
@@ -41,7 +41,7 @@ const isSelfAuthority = rule.authority === `${SITE_URL}${routePath}`;
   <p class="muted"><strong>Applies to:</strong> <code>{rule.applies}</code></p>
 
   <h2>Why It Matters</h2>
-  <p>{rule.why}</p>
+  <p set:html={inlineCode(rule.why)} />
 
   <h2>Example</h2>
   <div class="split">
