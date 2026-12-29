@@ -22,7 +22,7 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';
 export const RELEASE_DATE = '2026-12-27';
 export const MSRV = '1.100';
 export const RUST_EDITION = '2024';
@@ -151,8 +151,8 @@ export const RULES: RuleSpec[] = [
     severity: 'warning',
     confidence: 'high',
     applies: '.github/workflows/*.yml, .github/workflows/*.yaml (diff mode)',
-    summary: 'Diff removes a workflow permissions block or a granted scope.',
-    why: 'Removing least-privilege grants while privileged usage remains lets GITHUB_TOKEN fall back to broad repository defaults, expanding blast radius.',
+    summary: 'Diff removes a workflow permissions block.',
+    why: 'Removing the permissions block while privileged usage remains lets GITHUB_TOKEN fall back to broad repository defaults, expanding blast radius.',
     badExample: '-    permissions:\n-      pull-requests: write\n     steps:\n       - run: gh pr merge 1',
     goodExample: 'keep the permissions block, or reduce privileged usage in the same diff',
     remediation: 'see the linked authority for the recommended fix',
@@ -224,7 +224,7 @@ export const RULES: RuleSpec[] = [
     confidence: 'medium',
     applies: '.rs, .ts, .js, .sol',
     summary: 'Integer literal near wei/decimals context has a suspicious magnitude.',
-    why: 'Constants <= 10^8 or >= 10^24 within 3 lines of wei/gwei/decimals/eth/ether declarations often indicate wrong token-decimal scaling.',
+    why: 'Constants from 10^6 to 10^8, or >= 10^24, within 3 lines of wei/gwei/decimals/eth/ether declarations often indicate wrong token-decimal scaling.',
     badExample: 'uint8 public decimals = 18;\nuint256 public gasFloor = 5000000;',
     goodExample: 'uint8 public decimals = 18;\nuint256 public gasFloor = 5_000_000_000_000_000;',
     remediation: 'check the units and bounds of the constant; see the linked authority',
@@ -322,7 +322,7 @@ export const CI_NOTE =
   'No furet GitHub Action ships; download the release binary, verify its `.sha256` sidecar, and run `furet review` in a plain step. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as step `env` to enable Layer 1 (keyless by default).';
 
 export const REPORT_CONTRACT =
-  '`review --output json` adds `layer`, `verdict`, `risk_area`, and `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`); `needs_human` appears when Layer 1 ran and `suppressed` when `> 0`; `input_tokens` and `min_margin` appear when Layer 1 recorded them. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`, plus `suppressed` when `> 0`.';
+  '`review --output json` adds `layer`, `verdict`, `risk_area`, and `layer1` (`status: "ran"|"failed"|"skipped"`); `needs_human` appears when Layer 1 ran and `suppressed` when `> 0`; `input_tokens` and `min_margin` appear when Layer 1 recorded them. SARIF emits `runs[0].properties.layer1Status`, plus `suppressed` when `> 0`.';
 
 // Mirrors the furet.sh README "Run in CI" workflow.
 export const CI_SARIF_SNIPPET = `name: furet review
@@ -363,7 +363,6 @@ export const SAMPLE_REPORT_JSON = {
   risk_area: 'ci',
   layer1: {
     status: 'skipped',
-    rejected_drops: 0,
   },
   findings: [
     {
