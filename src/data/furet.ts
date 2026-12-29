@@ -22,7 +22,7 @@ export interface RuleSpec {
 
 export const SITE_URL = 'https://furet.sh';
 export const REPO_URL = 'https://github.com/clouatre-labs/furet.sh';
-export const VERSION = '0.6.3';
+export const VERSION = '0.7.0';
 export const RELEASE_DATE = '2026-12-27';
 export const MSRV = '1.100';
 export const RUST_EDITION = '2024';
@@ -322,7 +322,7 @@ export const CI_NOTE =
   'No furet GitHub Action ships; download the release binary, verify its `.sha256` sidecar, and run `furet review` in a plain step. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as step `env` to enable Layer 1 (keyless by default).';
 
 export const REPORT_CONTRACT =
-  '`review --output json` adds `layer`, `verdict`, `risk_area`, and `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`); `needs_human` appears when Layer 1 ran and `suppressed` when `> 0`. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`, plus `suppressed` when `> 0`.';
+  '`review --output json` adds `layer`, `verdict`, `risk_area`, and `layer1` (`status: "ran"|"failed"|"skipped"`, `rejected_drops`); `needs_human` appears when Layer 1 ran and `suppressed` when `> 0`; `input_tokens` and `min_margin` appear when Layer 1 recorded them. SARIF emits `runs[0].properties.layer1Status` and `rejectedDrops`, plus `suppressed` when `> 0`.';
 
 // Mirrors the furet.sh README "Run in CI" workflow.
 export const CI_SARIF_SNIPPET = `name: furet review
